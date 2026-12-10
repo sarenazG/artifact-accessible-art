@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#171613">
+  <meta name="description" content="ARTIFACT — explore art through sound, observation, context and interpretation.">
+  <title>ARTIFACT — Art, heard differently</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="topbar">
+    <a class="brand" href="#" aria-label="ARTIFACT home"><span class="brand-mark">A.</span><span>ARTIFACT</span></a>
+    <nav aria-label="Main navigation"><a href="#collection">Collection</a><a href="#about">Our approach</a></nav>
+    <span class="edition">A DIFFERENT WAY TO EXPERIENCE ART</span>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="eyebrow-line"></span> ART IS MORE THAN WHAT WE SEE</p>
+        <h1>Look closer.<br><em>Listen deeper.</em></h1>
+        <p class="hero-text">An inclusive way to explore artworks through sound, detail and personal interpretation. Choose what you want to discover — and when you want to hear it.</p>
+        <a class="primary-link" href="#collection">Explore the collection <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="hero-art" aria-label="Abstract decorative artwork made of layered shapes">
+        <div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div>
+        <div class="hero-sun"></div><div class="hero-shape"></div>
+        <div class="hero-caption">ARTIFACT / 001<br><span>AN OPEN INVITATION TO ART</span></div>
+      </div>
+      <div class="hero-index">01 — 15 <span>CURATED WORKS</span></div>
+    </section>
+
+    <section class="intro-strip" id="about">
+      <p>Not one way to see.<br><strong>Many ways to understand.</strong></p>
+      <p class="intro-note">ARTIFACT brings together visual description, historical context, artistic technique and interpretation. The visitor chooses the path. Audio never starts without a deliberate action.</p>
+    </section>
+
+    <section class="collection-section" id="collection">
+      <div class="section-heading">
+        <div><p class="eyebrow">THE COLLECTION / 01—15</p><h2>Find your point<br><em>of connection.</em></h2></div>
+        <p class="section-aside">Select an artwork to enter its world.<br>Each work opens a different palette.</p>
+      </div>
+      <div class="art-grid" id="artGrid" aria-label="Artwork collection"></div>
+    </section>
+
+    <section class="detail-section" id="detail" hidden aria-live="polite">
+      <div class="detail-top"><button class="back-button" id="backButton">← Back to collection</button><span class="detail-number" id="detailNumber"></span></div>
+      <div class="detail-layout">
+        <div class="artwork-visual" id="artworkVisual">
+          <img id="artworkImage" alt="" hidden>
+          <div class="image-placeholder" id="imagePlaceholder"><span>ARTWORK IMAGE</span><small>Add the image file to the assets/images folder</small></div>
+          <div class="visual-label" id="visualLabel"></div>
+        </div>
+        <div class="detail-copy">
+          <p class="eyebrow" id="artworkMovement"></p>
+          <h2 id="artworkTitle"></h2>
+          <p class="artist-line" id="artworkArtist"></p>
+          <p class="artwork-description" id="artworkDescription"></p>
+          <div class="divider"></div>
+          <p class="eyebrow">CHOOSE YOUR EXPERIENCE</p>
+          <div class="mode-switch">
+            <button class="mode-button active" id="traditionalMode" aria-pressed="true">01 / Traditional</button>
+            <button class="mode-button" id="exploreMode" aria-pressed="false">02 / Explore your interests</button>
+          </div>
+          <div id="traditionalPanel" class="audio-panel">
+            <h3>A complete audio journey</h3>
+            <p>A continuous introduction to the artwork, its composition and its story.</p>
+            <button class="listen-button" data-layer="traditional"><span class="sound-icon" aria-hidden="true">◖))</span><span>Listen to the description</span><span class="listen-arrow" aria-hidden="true">↗</span></button>
+          </div>
+          <div id="explorePanel" class="audio-panel" hidden>
+            <h3>What would you like to discover?</h3>
+            <p>Choose a layer. You decide what to explore and when to listen.</p>
+            <div class="layer-list">
+              <button class="layer-button" data-layer="observation"><span class="layer-index">01</span><span><strong>What can be observed?</strong><small>Visual description & composition</small></span><span class="sound-icon" aria-label="Play audio">◖))</span></button>
+              <button class="layer-button" data-layer="context"><span class="layer-index">02</span><span><strong>What is the story behind it?</strong><small>Historical and cultural context</small></span><span class="sound-icon" aria-label="Play audio">◖))</span></button>
+              <button class="layer-button" data-layer="technique"><span class="layer-index">03</span><span><strong>How was it created?</strong><small>Materials and artistic techniques</small></span><span class="sound-icon" aria-label="Play audio">◖))</span></button>
+              <button class="layer-button" data-layer="interpretation"><span class="layer-index">04</span><span><strong>What might it make us feel?</strong><small>Mood and possible interpretations</small><span class="sound-icon" aria-label="Play audio">◖))</span></span></button>
+            </div>
+          </div>
+          <div class="player-wrap" id="playerWrap" hidden>
+            <div class="player-heading"><span id="nowPlaying">NOW PLAYING</span><button id="stopButton" class="text-button">Stop audio</button></div>
+            <audio id="audioPlayer" controls preload="none">Your browser does not support audio playback.</audio>
+            <details class="transcript"><summary>Read the transcript</summary><p id="transcriptText">Transcript will appear here when you add your narration text.</p></details>
+            <p class="audio-status" id="audioStatus" role="status" aria-live="polite"></p>
+          </div>
+          <p class="source-note">Artwork facts and interpretations should be supported by the sources listed in the project documentation.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer><a class="brand" href="#"><span class="brand-mark">A.</span><span>ARTIFACT</span></a><p>Art belongs to everyone. The experience should, too.</p><span>AN INDEPENDENT STUDENT RESEARCH PROJECT</span></footer>
+  <script src="script.js"></script>
+</body>
+</html>

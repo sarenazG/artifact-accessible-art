@@ -1,0 +1,167 @@
+[
+  {
+    "id": "starry-night",
+    "title": "The Starry Night",
+    "artist": "Vincent van Gogh",
+    "year": "1889",
+    "movement": "Post-Impressionism",
+    "location": "Museum of Modern Art, New York",
+    "accent": "#d7a84b",
+    "description": "A night sky filled with swirling forms, bright stars and a quiet village.",
+    "image": "assets/images/starry-night.jpg"
+  },
+  {
+    "id": "girl-with-pearl",
+    "title": "Girl with a Pearl Earring",
+    "artist": "Johannes Vermeer",
+    "year": "c. 1665",
+    "movement": "Dutch Golden Age",
+    "location": "Mauritshuis, The Hague",
+    "accent": "#a8a7a0",
+    "description": "A young figure turns toward the viewer, wearing a luminous pearl earring.",
+    "image": "assets/images/girl-with-pearl.jpg"
+  },
+  {
+    "id": "water-lilies",
+    "title": "Water Lilies",
+    "artist": "Claude Monet",
+    "year": "c. 1916–1919",
+    "movement": "Impressionism",
+    "location": "Various collections",
+    "accent": "#8cae9b",
+    "description": "A pond surface becomes a field of reflections, plants and shifting colour.",
+    "image": "assets/images/water-lilies.jpg"
+  },
+  {
+    "id": "birth-of-venus",
+    "title": "The Birth of Venus",
+    "artist": "Sandro Botticelli",
+    "year": "c. 1485",
+    "movement": "Early Renaissance",
+    "location": "Uffizi Gallery, Florence",
+    "accent": "#d9a7a0",
+    "description": "Venus stands on a shell as figures and wind animate the shoreline.",
+    "image": "assets/images/birth-of-venus.jpg"
+  },
+  {
+    "id": "the-scream",
+    "title": "The Scream",
+    "artist": "Edvard Munch",
+    "year": "1893",
+    "movement": "Expressionism",
+    "location": "National Museum, Oslo",
+    "accent": "#d97745",
+    "description": "A central figure stands on a bridge beneath a dramatically undulating sky.",
+    "image": "assets/images/the-scream.jpg"
+  },
+  {
+    "id": "american-gothic",
+    "title": "American Gothic",
+    "artist": "Grant Wood",
+    "year": "1930",
+    "movement": "American Regionalism",
+    "location": "Art Institute of Chicago",
+    "accent": "#9caa8b",
+    "description": "Two figures stand before a carefully rendered rural house.",
+    "image": "assets/images/american-gothic.jpg"
+  },
+  {
+    "id": "mona-lisa",
+    "title": "Mona Lisa",
+    "artist": "Leonardo da Vinci",
+    "year": "c. 1503–1519",
+    "movement": "High Renaissance",
+    "location": "Louvre Museum, Paris",
+    "accent": "#b9a47b",
+    "description": "A seated figure looks toward the viewer against a distant landscape.",
+    "image": "assets/images/mona-lisa.jpg"
+  },
+  {
+    "id": "tortoise-trainer",
+    "title": "The Tortoise Trainer",
+    "artist": "Osman Hamdi Bey",
+    "year": "1906",
+    "movement": "Ottoman art",
+    "location": "Pera Museum, Istanbul",
+    "accent": "#b17b4c",
+    "description": "A robed figure holds a flute among tortoises in an ornate interior.",
+    "image": "assets/images/tortoise-trainer.jpg"
+  },
+  {
+    "id": "my-hell",
+    "title": "My Hell",
+    "artist": "Fahrelnissa Zeid",
+    "year": "1951",
+    "movement": "Abstract art",
+    "location": "Private and public collections; verify chosen reproduction",
+    "accent": "#a65b76",
+    "description": "A dense abstract composition of interlocking colour and geometric forms.",
+    "image": "assets/images/my-hell.jpg"
+  },
+  {
+    "id": "persistence-of-memory",
+    "title": "The Persistence of Memory",
+    "artist": "Salvador Dalí",
+    "year": "1931",
+    "movement": "Surrealism",
+    "location": "Museum of Modern Art, New York",
+    "accent": "#c5a16a",
+    "description": "Soft-looking clocks occupy a dreamlike coastal landscape.",
+    "image": "assets/images/persistence-of-memory.jpg"
+  },
+  {
+    "id": "great-wave",
+    "title": "The Great Wave off Kanagawa",
+    "artist": "Katsushika Hokusai",
+    "year": "c. 1831",
+    "movement": "Ukiyo-e",
+    "location": "Multiple impressions in museum collections",
+    "accent": "#477d9c",
+    "description": "A towering wave curls above boats, with Mount Fuji in the distance.",
+    "image": "assets/images/great-wave.jpg"
+  },
+  {
+    "id": "guernica",
+    "title": "Guernica",
+    "artist": "Pablo Picasso",
+    "year": "1937",
+    "movement": "Cubism",
+    "location": "Museo Reina Sofía, Madrid",
+    "accent": "#aaa49a",
+    "description": "A monumental monochrome composition responds to the violence of war.",
+    "image": "assets/images/guernica.jpg"
+  },
+  {
+    "id": "las-meninas",
+    "title": "Las Meninas",
+    "artist": "Diego Velázquez",
+    "year": "1656",
+    "movement": "Spanish Golden Age",
+    "location": "Museo del Prado, Madrid",
+    "accent": "#947c61",
+    "description": "A complex court scene plays with perspective, attention and the act of looking.",
+    "image": "assets/images/las-meninas.jpg"
+  },
+  {
+    "id": "the-kiss",
+    "title": "The Kiss",
+    "artist": "Gustav Klimt",
+    "year": "1907–1908",
+    "movement": "Symbolism / Art Nouveau",
+    "location": "Belvedere, Vienna",
+    "accent": "#c6a34d",
+    "description": "Two figures are enveloped in patterned gold and decorative forms.",
+    "image": "assets/images/the-kiss.jpg"
+  },
+  {
+    "id": "girl-at-window",
+    "title": "Girl at the Window",
+    "artist": "Salvador Dalí",
+    "year": "1925",
+    "movement": "Early Surrealism",
+    "location": "Museo Reina Sofía, Madrid",
+    "accent": "#8ca9b8",
+    "description": "A figure seen from behind looks out across a coastal view.",
+    "image": "assets/images/girl-at-window.jpg"
+  }
+]
