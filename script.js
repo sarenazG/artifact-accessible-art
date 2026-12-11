@@ -5,10 +5,14 @@ let slideIndex = 0;
 const grid = document.getElementById('artGrid');
 const detail = document.getElementById('detail');
 const collection = document.getElementById('collection');
-const player = document.getElementById('audioPlayer');
 const playerWrap = document.getElementById('playerWrap');
 const transcriptText = document.getElementById('transcriptText');
 const audioStatus = document.getElementById('audioStatus');
+const pauseResumeBtn = document.getElementById('pauseResumeButton');
+
+const synth = window.speechSynthesis;
+let currentUtterance = null;
+let isPaused = false;
 
 const layerNames = {
   traditional: 'Traditional audio description',
@@ -28,8 +32,32 @@ async function init() {
     showSlide(0);
   } catch (error) {
     grid.innerHTML =
-      '<p>Artwork data could not be loaded. Please open the project using a local server (like VS Code Live Server) or GitHub Pages.</p>';
+      '<p>Artwork data could not be loaded. Please open the project using VS Code Live Server or GitHub Pages.</p>';
   }
+}
+
+// Tarayıcıdaki en doğal sesi seçme
+function getBestVoice(text) {
+  const voices = synth.getVoices();
+  if (!voices.length) return null;
+
+  // Metinde Türkçe karakter varsa Türkçe ses seç, yoksa İngilizce seç
+  const isTurkish = /[ğüşöçıİĞÜŞÖÇ]/.test(text);
+  const langPrefix = isTurkish ? 'tr' : 'en';
+
+  const matchingVoices = voices.filter(v => v.lang.toLowerCase().startsWith(langPrefix));
+  
+  // Öncelik: Google / Natural / Premium sesler
+  return (
+    matchingVoices.find(v => v.name.includes('Natural') || v.name.includes('Google') || v.name.includes('Samantha') || v.name.includes('Daniel')) ||
+    matchingVoices[0] ||
+    voices[0]
+  );
+}
+
+// Tarayıcı sesleri geç yüklerse hazır tut
+if (speechSynthesis.onvoiceschanged !== undefined) {
+  speechSynthesis.onvoiceschanged = () => synth.getVoices();
 }
 
 // ANA SAYFA SLAYTI
@@ -52,13 +80,11 @@ function showSlide(index) {
     caption.textContent = `${artwork.title} — ${artwork.artist}`;
     counter.textContent = `${String(slideIndex + 1).padStart(2, '0')} / ${String(artworks.length).padStart(2, '0')}`;
     
-    // Slayt kutusunun arka planını da eserin rengine hafifçe uyarla
     sliderBox.style.setProperty('--slider-bg', `color-mix(in srgb, ${artwork.accent} 35%, #1e1d1a)`);
     image.classList.remove('slide-fade');
   }, 180);
 }
 
-// Slayt okları ve klavye kontrolü
 document.getElementById('slidePrev').addEventListener('click', () => showSlide(slideIndex - 1));
 document.getElementById('slideNext').addEventListener('click', () => showSlide(slideIndex + 1));
 
@@ -99,14 +125,12 @@ function openArtwork(id) {
 
   stopAudio();
 
-  // Tüm detay bölümünün renk paletini eserin rengine göre güncelle
   detail.style.setProperty('--active-accent', currentArtwork.accent);
 
   document.getElementById('artworkTitle').textContent = currentArtwork.title;
   document.getElementById('artworkArtist').textContent =
     `${currentArtwork.artist} · ${currentArtwork.year}`;
   document.getElementById('artworkLocation').textContent = currentArtwork.location;
-  document.getElementById('artworkMovement').textContent = currentArtwork.movement;
   document.getElementById('artworkDescription').textContent = currentArtwork.description;
 
   document.getElementById('detailNumber').textContent =
@@ -134,7 +158,6 @@ function openArtwork(id) {
   img.src = currentArtwork.image;
   img.alt = `${currentArtwork.title} by ${currentArtwork.artist}`;
 
-  // Varsayılan olarak Traditional sekmesini aç
   setMode('traditional');
 
   detail.hidden = false;
@@ -142,11 +165,13 @@ function openArtwork(id) {
   detail.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
-// SES DOSYALARI VE TRANSKRİPT
+// OTOMATİK SESLENDİRME MOTORU
 function stopAudio() {
-  player.pause();
-  player.removeAttribute('src');
-  player.load();
+  if (synth.speaking || synth.pending) {
+    synth.cancel();
+  }
+  isPaused = false;
+  pauseResumeBtn.textContent = 'Pause';
   playerWrap.hidden = true;
   audioStatus.textContent = '';
 }
@@ -154,32 +179,73 @@ function stopAudio() {
 function playLayer(layer) {
   if (!currentArtwork) return;
 
-  const file = `assets/audio/${currentArtwork.id}/${layer}.mp3`;
+  stopAudio();
 
-  player.pause();
-  player.src = file;
-  player.load();
+  const textToSpeak = currentArtwork.transcripts && currentArtwork.transcripts[layer]
+    ? currentArtwork.transcripts[layer]
+    : 'No description text has been added for this section yet.';
 
   playerWrap.hidden = false;
-
   document.getElementById('nowPlaying').textContent =
-    `NOW PLAYING · ${layerNames[layer].toUpperCase()}`;
+    `NOW READING · ${layerNames[layer].toUpperCase()}`;
+  transcriptText.textContent = textToSpeak;
 
-  // JSON dosyasından ilgili katmanın yazılı metnini çek
-  const customTranscript = currentArtwork.transcripts && currentArtwork.transcripts[layer];
-  transcriptText.textContent = customTranscript
-    ? customTranscript
-    : 'Transcript text for this section has not been added yet.';
+  if (!('speechSynthesis' in window)) {
+    audioStatus.textContent = 'Your browser does not support automatic voice narration. Please read the transcript below.';
+    return;
+  }
 
-  audioStatus.textContent = 'Loading audio...';
+  currentUtterance = new SpeechSynthesisUtterance(textToSpeak);
+  const selectedVoice = getBestVoice(textToSpeak);
+  if (selectedVoice) {
+    currentUtterance.voice = selectedVoice;
+    currentUtterance.lang = selectedVoice.lang;
+  }
+  
+  currentUtterance.rate = 0.96; // Müze rehberi tonunda sakin ve anlaşılır hız
+  currentUtterance.pitch = 1.0;
 
-  player.play().then(() => {
-    audioStatus.textContent = 'Playing audio.';
-  }).catch(() => {
-    audioStatus.textContent =
-      `Audio file not found (${file}). You can still read the transcript above.`;
-  });
+  currentUtterance.onstart = () => {
+    audioStatus.textContent = 'Narrating artwork description...';
+  };
+
+  currentUtterance.onend = () => {
+    audioStatus.textContent = 'Narration finished.';
+    isPaused = false;
+    pauseResumeBtn.textContent = 'Replay';
+  };
+
+  currentUtterance.onerror = () => {
+    audioStatus.textContent = 'Narration stopped.';
+  };
+
+  synth.speak(currentUtterance);
 }
+
+// Duraklat / Devam Et Butonu
+pauseResumeBtn.addEventListener('click', () => {
+  if (!currentUtterance) return;
+
+  if (pauseResumeBtn.textContent === 'Replay') {
+    synth.cancel();
+    synth.speak(currentUtterance);
+    pauseResumeBtn.textContent = 'Pause';
+    audioStatus.textContent = 'Narrating artwork description...';
+    return;
+  }
+
+  if (synth.speaking && !isPaused) {
+    synth.pause();
+    isPaused = true;
+    pauseResumeBtn.textContent = 'Resume';
+    audioStatus.textContent = 'Narration paused.';
+  } else if (isPaused) {
+    synth.resume();
+    isPaused = false;
+    pauseResumeBtn.textContent = 'Pause';
+    audioStatus.textContent = 'Narrating artwork description...';
+  }
+});
 
 document.querySelectorAll('[data-layer]').forEach(button => {
   button.addEventListener('click', () => {
@@ -213,5 +279,8 @@ document.getElementById('backButton').addEventListener('click', () => {
   collection.hidden = false;
   collection.scrollIntoView({ behavior: 'smooth', block: 'start' });
 });
+
+// Sayfa kapanırken sesi sustur
+window.addEventListener('beforeunload', () => synth.cancel());
 
 init();
