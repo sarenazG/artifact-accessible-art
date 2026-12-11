@@ -137,17 +137,20 @@
             </div>
           </div>
 
+          <!-- YAPAY ZEKA SES OYNATICI -->
           <div class="player-wrap" id="playerWrap" hidden>
             <div class="player-heading">
               <span id="nowPlaying">NOW PLAYING</span>
-              <button id="stopButton" type="button" class="text-button">Stop audio</button>
+              <div class="player-controls">
+                <button id="pauseResumeButton" type="button" class="control-pill">Pause</button>
+                <button id="stopButton" type="button" class="control-pill stop">Stop</button>
+              </div>
             </div>
-            <audio id="audioPlayer" controls preload="none">Your browser does not support audio playback.</audio>
+            <p class="audio-status" id="audioStatus" role="status" aria-live="polite"></p>
             <details class="transcript" open>
               <summary>Read the transcript</summary>
               <p id="transcriptText">Transcript will appear here.</p>
             </details>
-            <p class="audio-status" id="audioStatus" role="status" aria-live="polite"></p>
           </div>
 
           <p class="source-note">Artwork facts and interpretations are supported by the sources listed in the project documentation.</p>
