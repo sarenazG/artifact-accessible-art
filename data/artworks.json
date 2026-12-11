@@ -6,9 +6,16 @@
     "year": "1889",
     "movement": "Post-Impressionism",
     "location": "Museum of Modern Art, New York",
-    "accent": "#d7a84b",
+    "accent": "#3b6598",
     "description": "A night sky filled with swirling forms, bright stars and a quiet village.",
-    "image": "assets/images/starry-night.jpg"
+    "image": "assets/images/starry-night.jpg",
+    "transcripts": {
+      "traditional": "Buraya The Starry Night genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "girl-with-pearl",
@@ -17,9 +24,16 @@
     "year": "c. 1665",
     "movement": "Dutch Golden Age",
     "location": "Mauritshuis, The Hague",
-    "accent": "#a8a7a0",
+    "accent": "#4d748c",
     "description": "A young figure turns toward the viewer, wearing a luminous pearl earring.",
-    "image": "assets/images/girl-with-pearl.jpg"
+    "image": "assets/images/girl-with-pearl.jpg",
+    "transcripts": {
+      "traditional": "Buraya Girl with a Pearl Earring genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "water-lilies",
@@ -27,10 +41,17 @@
     "artist": "Claude Monet",
     "year": "c. 1916–1919",
     "movement": "Impressionism",
-    "location": "Various collections",
-    "accent": "#8cae9b",
+    "location": "Musée de l'Orangerie, Paris",
+    "accent": "#699186",
     "description": "A pond surface becomes a field of reflections, plants and shifting colour.",
-    "image": "assets/images/water-lilies.jpg"
+    "image": "assets/images/water-lilies.jpg",
+    "transcripts": {
+      "traditional": "Buraya Water Lilies genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "birth-of-venus",
@@ -39,9 +60,16 @@
     "year": "c. 1485",
     "movement": "Early Renaissance",
     "location": "Uffizi Gallery, Florence",
-    "accent": "#d9a7a0",
+    "accent": "#c99684",
     "description": "Venus stands on a shell as figures and wind animate the shoreline.",
-    "image": "assets/images/birth-of-venus.jpg"
+    "image": "assets/images/birth-of-venus.jpg",
+    "transcripts": {
+      "traditional": "Buraya The Birth of Venus genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "the-scream",
@@ -50,9 +78,16 @@
     "year": "1893",
     "movement": "Expressionism",
     "location": "National Museum, Oslo",
-    "accent": "#d97745",
+    "accent": "#c8643b",
     "description": "A central figure stands on a bridge beneath a dramatically undulating sky.",
-    "image": "assets/images/the-scream.jpg"
+    "image": "assets/images/the-scream.jpg",
+    "transcripts": {
+      "traditional": "Buraya The Scream genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "american-gothic",
@@ -61,9 +96,16 @@
     "year": "1930",
     "movement": "American Regionalism",
     "location": "Art Institute of Chicago",
-    "accent": "#9caa8b",
+    "accent": "#7c8b6f",
     "description": "Two figures stand before a carefully rendered rural house.",
-    "image": "assets/images/american-gothic.jpg"
+    "image": "assets/images/american-gothic.jpg",
+    "transcripts": {
+      "traditional": "Buraya American Gothic genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "mona-lisa",
@@ -72,31 +114,52 @@
     "year": "c. 1503–1519",
     "movement": "High Renaissance",
     "location": "Louvre Museum, Paris",
-    "accent": "#b9a47b",
+    "accent": "#9c8760",
     "description": "A seated figure looks toward the viewer against a distant landscape.",
-    "image": "assets/images/mona-lisa.jpg"
+    "image": "assets/images/mona-lisa.jpg",
+    "transcripts": {
+      "traditional": "Buraya Mona Lisa genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "tortoise-trainer",
     "title": "The Tortoise Trainer",
     "artist": "Osman Hamdi Bey",
     "year": "1906",
-    "movement": "Ottoman art",
+    "movement": "Ottoman Art",
     "location": "Pera Museum, Istanbul",
-    "accent": "#b17b4c",
+    "accent": "#a66c43",
     "description": "A robed figure holds a flute among tortoises in an ornate interior.",
-    "image": "assets/images/tortoise-trainer.jpg"
+    "image": "assets/images/tortoise-trainer.jpg",
+    "transcripts": {
+      "traditional": "Buraya The Tortoise Trainer genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "my-hell",
     "title": "My Hell",
     "artist": "Fahrelnissa Zeid",
     "year": "1951",
-    "movement": "Abstract art",
-    "location": "Private and public collections; verify chosen reproduction",
-    "accent": "#a65b76",
+    "movement": "Abstract Art",
+    "location": "Istanbul Modern",
+    "accent": "#a84a68",
     "description": "A dense abstract composition of interlocking colour and geometric forms.",
-    "image": "assets/images/my-hell.jpg"
+    "image": "assets/images/my-hell.jpg",
+    "transcripts": {
+      "traditional": "Buraya My Hell genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "persistence-of-memory",
@@ -105,9 +168,16 @@
     "year": "1931",
     "movement": "Surrealism",
     "location": "Museum of Modern Art, New York",
-    "accent": "#c5a16a",
+    "accent": "#b89258",
     "description": "Soft-looking clocks occupy a dreamlike coastal landscape.",
-    "image": "assets/images/persistence-of-memory.jpg"
+    "image": "assets/images/persistence-of-memory.jpg",
+    "transcripts": {
+      "traditional": "Buraya The Persistence of Memory genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "great-wave",
@@ -115,10 +185,17 @@
     "artist": "Katsushika Hokusai",
     "year": "c. 1831",
     "movement": "Ukiyo-e",
-    "location": "Multiple impressions in museum collections",
-    "accent": "#477d9c",
+    "location": "Metropolitan Museum of Art, New York",
+    "accent": "#3f6d8c",
     "description": "A towering wave curls above boats, with Mount Fuji in the distance.",
-    "image": "assets/images/great-wave.jpg"
+    "image": "assets/images/great-wave.jpg",
+    "transcripts": {
+      "traditional": "Buraya The Great Wave off Kanagawa genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "guernica",
@@ -127,9 +204,16 @@
     "year": "1937",
     "movement": "Cubism",
     "location": "Museo Reina Sofía, Madrid",
-    "accent": "#aaa49a",
+    "accent": "#75726d",
     "description": "A monumental monochrome composition responds to the violence of war.",
-    "image": "assets/images/guernica.jpg"
+    "image": "assets/images/guernica.jpg",
+    "transcripts": {
+      "traditional": "Buraya Guernica genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "las-meninas",
@@ -138,9 +222,16 @@
     "year": "1656",
     "movement": "Spanish Golden Age",
     "location": "Museo del Prado, Madrid",
-    "accent": "#947c61",
+    "accent": "#8c7358",
     "description": "A complex court scene plays with perspective, attention and the act of looking.",
-    "image": "assets/images/las-meninas.jpg"
+    "image": "assets/images/las-meninas.jpg",
+    "transcripts": {
+      "traditional": "Buraya Las Meninas genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "the-kiss",
@@ -149,9 +240,16 @@
     "year": "1907–1908",
     "movement": "Symbolism / Art Nouveau",
     "location": "Belvedere, Vienna",
-    "accent": "#c6a34d",
+    "accent": "#c49c3d",
     "description": "Two figures are enveloped in patterned gold and decorative forms.",
-    "image": "assets/images/the-kiss.jpg"
+    "image": "assets/images/the-kiss.jpg",
+    "transcripts": {
+      "traditional": "Buraya The Kiss genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   },
   {
     "id": "girl-at-window",
@@ -160,8 +258,15 @@
     "year": "1925",
     "movement": "Early Surrealism",
     "location": "Museo Reina Sofía, Madrid",
-    "accent": "#8ca9b8",
+    "accent": "#6a8ea1",
     "description": "A figure seen from behind looks out across a coastal view.",
-    "image": "assets/images/girl-at-window.jpg"
+    "image": "assets/images/girl-at-window.jpg",
+    "transcripts": {
+      "traditional": "Buraya Girl at the Window genel sesli betimleme metnini yazın.",
+      "observation": "Buraya görsel betimleme metnini yazın.",
+      "context": "Buraya tarihsel bağlam metnini yazın.",
+      "technique": "Buraya teknik ve malzeme metnini yazın.",
+      "interpretation": "Buraya duygu ve yorum metnini yazın."
+    }
   }
 ]
