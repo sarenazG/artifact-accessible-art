@@ -1,0 +1,852 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#F0F0EC">
+  <meta name="description" content="ARTIFACT — Art, but on your terms. Explore art through sound, spatial observation, context and personal interpretation.">
+  <title>ARTIFACT — Art, but on your terms</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/svg+xml" href="assets/icons/icon-192.svg">
+  <link rel="apple-touch-icon" href="assets/icons/icon-192.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:ital,wght@0,400;0,700;0,800;1,400&family=Atkinson+Hyperlegible:wght@400;700&family=Lexend:wght@400;600;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <a class="skip-link" href="#main" data-i18n="skipToContent">Skip to content</a>
+  <div id="srAnnouncer" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="cvd-protanopia">
+        <feColorMatrix type="matrix" values="0.567 0.433 0 0 0  0.558 0.442 0 0 0  0 0.242 0.758 0 0  0 0 0 1 0"/>
+      </filter>
+      <filter id="cvd-deuteranopia">
+        <feColorMatrix type="matrix" values="0.625 0.375 0 0 0  0.700 0.300 0 0 0  0 0.300 0.700 0 0  0 0 0 1 0"/>
+      </filter>
+      <filter id="cvd-tritanopia">
+        <feColorMatrix type="matrix" values="0.950 0.050 0 0 0  0 0.433 0.567 0 0  0 0.475 0.525 0 0  0 0 0 1 0"/>
+      </filter>
+      <filter id="cvd-mono">
+        <feColorMatrix type="saturate" values="0"/>
+      </filter>
+      <filter id="cvd-contour">
+        <feColorMatrix type="saturate" values="0" result="gray"/>
+        <feConvolveMatrix in="gray" order="3" kernelMatrix="-1 -1 -1 -1 8 -1 -1 -1 -1" preserveAlpha="true" result="edges"/>
+        <feComponentTransfer in="edges">
+          <feFuncR type="linear" slope="2.6" intercept="0.02"/>
+          <feFuncG type="linear" slope="2.6" intercept="0.02"/>
+          <feFuncB type="linear" slope="2.6" intercept="0.02"/>
+        </feComponentTransfer>
+      </filter>
+    </defs>
+  </svg>
+
+  <header class="topbar">
+    <a class="brand" href="#top" id="brandHome" aria-label="ARTIFACT home">
+      <svg class="brand-mark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="17" r="12" fill="var(--blue)"/><polygon points="22,5 33,29 11,29" fill="var(--yellow)" style="mix-blend-mode:multiply"/></svg>
+      <span>ARTIFACT</span>
+    </a>
+
+    <nav aria-label="Main navigation">
+      <a href="#collection" data-i18n="navCollection">Collection</a>
+      <a href="#tours" data-i18n="navTours">Tours</a>
+      <a href="#about" data-i18n="navAbout">Our approach</a>
+      <a href="#toolsFooter" data-i18n="navTools">Tools</a>
+    </nav>
+
+    <div class="a11y-toolbar" role="region" aria-label="Accessibility and language controls">
+      <div class="lang-switch" role="group" aria-label="Language selector">
+        <button type="button" class="a11y-btn lang-btn active" data-lang="en" aria-pressed="true">EN</button>
+        <button type="button" class="a11y-btn lang-btn" data-lang="tr" aria-pressed="false">TR</button>
+      </div>
+      <button type="button" class="a11y-btn" id="openA11yDrawer" aria-haspopup="dialog" aria-expanded="false" data-i18n="a11yBtn">Display &amp; A11y</button>
+      <button type="button" class="a11y-btn" id="voiceCmdToggle" aria-pressed="false" title="Hands-free voice navigation">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> <span data-i18n="voiceCmdBtn">Voice</span>
+      </button>
+      <button type="button" class="a11y-btn" id="toggleShortcuts" aria-expanded="false" data-i18n="keysBtn">Keys ?</button>
+    </div>
+  </header>
+
+  <div class="shortcuts-banner" id="shortcutsBanner" hidden>
+    <div class="shortcuts-inner" id="shortcutsInner"></div>
+  </div>
+
+  <div class="voice-cmd-bar" id="voiceCmdBar" hidden role="status" aria-live="polite">
+    <span class="voice-dot" aria-hidden="true"></span>
+    <span id="voiceCmdText">Voice commands active.</span>
+    <button type="button" class="mini-close" id="voiceCmdStop" aria-label="Stop voice commands"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+
+  <main id="main">
+    <section class="hero" id="top">
+      <div class="hero-copy">
+        <h1>
+          <span data-i18n="heroTitleLine1">Art, but</span>
+          <em data-i18n="heroTitleEm">on your terms.</em>
+        </h1>
+        <p class="hero-text" data-i18n="heroText">An inclusive way to explore artworks through sound, detail and personal interpretation.</p>
+        <div class="hero-layers" role="group" aria-labelledby="heroLayersLabel">
+          <p class="hero-layers-label" id="heroLayersLabel" data-i18n="heroLayersLabel">Start this artwork with one layer</p>
+          <button type="button" class="hero-layer" data-hero-layer="observation"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" class="sh-blue"/></svg><span><span data-i18n="heroLayer1">Observation</span><small data-i18n="heroLayer1Sub">What you can see</small></span></button>
+          <button type="button" class="hero-layer" data-hero-layer="context"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><polygon points="15,2 29,28 1,28" class="sh-yellow"/></svg><span><span data-i18n="heroLayer2">Story</span><small data-i18n="heroLayer2Sub">When and why</small></span></button>
+          <button type="button" class="hero-layer" data-hero-layer="technique"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="3" width="24" height="24" class="sh-red"/></svg><span><span data-i18n="heroLayer3">Technique</span><small data-i18n="heroLayer3Sub">How it was made</small></span></button>
+          <button type="button" class="hero-layer" data-hero-layer="interpretation"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><line x1="3" y1="27" x2="27" y2="3" class="sh-ink"/></svg><span><span data-i18n="heroLayer4">Feeling</span><small data-i18n="heroLayer4Sub">What it evokes</small></span></button>
+        </div>
+        <div class="hero-actions">
+          <a class="primary-link" href="#collection"><span data-i18n="exploreCollection">Explore the collection</span></a>
+          <button type="button" class="secondary-audio-btn" id="readIntroBtn"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg><span id="readIntroLabel" data-i18n="listenMission">Listen to our mission</span></button>
+        </div>
+      </div>
+
+      <div class="hero-stage">
+        <div class="hero-slider" id="heroSlider" role="region" aria-roledescription="carousel" aria-label="Featured artworks slideshow">
+          <button type="button" class="slide-image-btn" id="slideOpenBtn" aria-label="Open featured artwork">
+            <img id="slideImage" src="assets/images/starry-night.jpg" alt="The Starry Night by Vincent van Gogh">
+          </button>
+        </div>
+        <div class="slide-label">
+          <div class="slide-label-text">
+            <span class="slide-caption" id="slideCaption">The Starry Night — Vincent van Gogh</span>
+            <span class="slide-counter" id="slideCounter">01 / 15</span>
+          </div>
+          <div class="slide-controls">
+            <button class="slide-arrow" id="slidePrev" type="button" aria-label="Previous artwork"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <button type="button" class="slide-arrow" id="slidePlayPause" aria-pressed="false" title="Pause or resume slideshow"><svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg></button>
+            <button class="slide-arrow" id="slideNext" type="button" aria-label="Next artwork"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            <button type="button" class="slide-open-pill" id="slideOpenPill" data-i18n="openSlideArtwork">Open artwork</button>
+          </div>
+        </div>
+        <div class="slide-dots" id="slideDots" role="tablist" aria-label="Choose slide"></div>
+        <div class="hero-score">
+          <svg id="heroScore" viewBox="0 0 600 96" preserveAspectRatio="none" aria-hidden="true">
+            <line x1="0" y1="48" x2="600" y2="48" class="score-axis"/>
+            <path id="heroScorePath" d="" class="score-line"/>
+            <circle id="heroScoreDot" cx="-20" cy="48" r="9" class="score-dot"/>
+          </svg>
+          <div class="hero-score-row">
+            <button type="button" class="hero-touch-btn" id="heroTouchBtn" aria-pressed="false"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 12c2-5 4-5 6 0s4 5 6 0 4-5 6 0"/></svg><span id="heroTouchLabel" data-i18n="heroTouch">Touch with sound</span></button>
+            <p class="hero-score-hint" data-i18n="heroScoreHint">Turn on touch with sound, then move across the artwork.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="intro-strip" id="about">
+      <div>
+        <h2>
+          <span data-i18n="whyTitleLine1">Art should belong</span><br>
+          <em data-i18n="whyTitleEm">to everyone.</em>
+        </h2>
+      </div>
+
+      <div class="intro-note" id="missionText">
+        <p data-i18n="missionP1">ARTIFACT was created with the belief that art should be equally accessible to everyone, regardless of how they experience the world.</p>
+        <p data-i18n="missionP2">Art is not only something to look at. It is also something to listen to, learn about, question and interpret. Yet many people are unable to experience artworks fully because museums and digital art platforms often rely mainly on visual information.</p>
+        <p data-i18n="missionP3">This project aims to make art exploration more inclusive by offering different ways to discover each artwork. Visitors can choose what they want to learn about, listen to descriptions and explore the stories, techniques and ideas behind the works.</p>
+        <p data-i18n="missionP4">ARTIFACT is built on a simple idea: access to art should not depend on a person's ability to see. Everyone deserves the opportunity to experience art, develop their own interpretations and feel included in the cultural world.</p>
+      </div>
+    </section>
+
+    <section class="tours-section" id="tours">
+      <div class="section-heading">
+        <div>
+          <h2>
+            <span data-i18n="toursTitleLine1">Guided</span><br>
+            <em data-i18n="toursTitleEm">mini-tours.</em>
+          </h2>
+        </div>
+        <p class="section-aside" data-i18n="toursAside">Follow a thematic path across 3–4 artworks, or launch a continuous hands-free audio tour.</p>
+      </div>
+      <div class="tours-grid" id="toursGrid"></div>
+    </section>
+
+    <section class="collection-section" id="collection">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow" id="collectionEyebrow" hidden>THE COLLECTION / 01—15</p>
+          <h2>
+            <span data-i18n="collectionTitleLine1">Find your point</span><br>
+            <em data-i18n="collectionTitleEm">of connection.</em>
+          </h2>
+        </div>
+        <p class="section-aside" data-i18n-html="collectionAside">Select an artwork to enter its world.<br>Each work opens a different palette and soundscape.</p>
+      </div>
+
+      <div class="progress-strip" id="progressStrip">
+        <div class="progress-info">
+          <span id="progressSummaryText">Explored 0 of 15 artworks · 0 saved</span>
+          <div class="mini-progress-track" aria-hidden="true"><div class="mini-progress-fill" id="collectionProgressFill"></div></div>
+        </div>
+        <div class="progress-actions">
+          <button type="button" class="pill-btn" id="continueLastBtn" hidden>Continue</button>
+          <button type="button" class="pill-btn" id="openUploadBtnTop" data-i18n="uploadArtBtn">Upload Your Own Art</button>
+          <button type="button" class="pill-btn primary-pill" id="autoTourAllBtn" data-i18n="autoTourAllBtn">Continuous Audio Tour</button>
+        </div>
+      </div>
+
+      <div class="active-tour-banner" id="activeTourBanner" hidden>
+        <div>
+          <strong id="activeTourLabel">Active Tour</strong>
+          <p id="activeTourSubtitle"></p>
+        </div>
+        <div class="active-tour-actions">
+          <button type="button" class="pill-btn" id="exitTourBtn" data-i18n="exitTour">Exit tour</button>
+        </div>
+      </div>
+
+      <div class="discovery-toolbar">
+        <div class="search-wrap">
+          <input type="search" id="searchInput" class="search-input" placeholder="Search by title, artist, movement, city or theme..." aria-label="Search artworks">
+          <button type="button" class="icon-inline-btn" id="voiceSearchBtn" aria-label="Search by voice" title="Search by voice"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+        </div>
+
+        <div class="filter-controls">
+          <select id="movementFilter" class="filter-select" aria-label="Filter by movement"></select>
+          <select id="eraFilter" class="filter-select" aria-label="Filter by era"></select>
+          <select id="scopeFilter" class="filter-select" aria-label="Filter by progress or saved">
+            <option value="all" data-i18n="filterScopeAll">All works</option>
+            <option value="favorites" data-i18n="filterScopeFav">Saved</option>
+            <option value="unheard" data-i18n="filterScopeUnheard">Not yet heard</option>
+          </select>
+          <select id="sortSelect" class="filter-select" aria-label="Sort artworks">
+            <option value="curated" data-i18n="sortCurated">Sort: Curated</option>
+            <option value="oldest" data-i18n="sortOldest">Chronological (Oldest)</option>
+            <option value="newest" data-i18n="sortNewest">Chronological (Newest)</option>
+            <option value="az" data-i18n="sortAZ">Alphabetical (A–Z)</option>
+          </select>
+          <button type="button" class="pill-btn" id="clearFiltersBtn" hidden data-i18n="clearFilters">Clear filters</button>
+        </div>
+      </div>
+
+      <div class="view-bar">
+        <span class="results-count" id="resultsCount" role="status" aria-live="polite">Showing 15 of 15 artworks</span>
+        <div class="view-switcher" role="tablist" aria-label="Collection view mode">
+          <button type="button" class="view-tab active" data-view="grid" role="tab" aria-selected="true" data-i18n="viewGrid">Gallery</button>
+          <button type="button" class="view-tab" data-view="timeline" role="tab" aria-selected="false" data-i18n="viewTimeline">Timeline</button>
+          <button type="button" class="view-tab" data-view="museums" role="tab" aria-selected="false" data-i18n="viewMuseums">Museums</button>
+          <button type="button" class="view-tab" data-view="compare" role="tab" aria-selected="false" data-i18n="viewCompare">Compare</button>
+        </div>
+      </div>
+
+      <div class="art-grid" id="artGrid" aria-label="Artwork collection"></div>
+      <div class="timeline-view" id="timelineView" hidden aria-label="Chronological timeline"></div>
+      <div class="museums-view" id="museumsView" hidden aria-label="Museums and cities"></div>
+
+      <div class="compare-view" id="compareView" hidden aria-label="Compare two artworks">
+        <div class="compare-header">
+          <div>
+            <h3 data-i18n="compareTitle">Compare two artworks side by side</h3>
+            <p data-i18n="compareDesc">Choose any two works to contrast their era, technique, palette and mood — or listen to a spoken comparison.</p>
+          </div>
+          <button type="button" class="primary-pill pill-btn" id="listenCompareBtn" data-i18n="listenCompare">Listen to comparison</button>
+        </div>
+        <div class="compare-pickers">
+          <label>
+            <span data-i18n="compareWorkA">First artwork</span>
+            <select id="compareSelectA" class="filter-select"></select>
+          </label>
+          <label>
+            <span data-i18n="compareWorkB">Second artwork</span>
+            <select id="compareSelectB" class="filter-select"></select>
+          </label>
+        </div>
+        <div class="quick-pairs">
+          <span class="small-label" data-i18n="quickPairs">Curated pairings:</span>
+          <button type="button" class="chip-btn" data-pair="mona-lisa,girl-with-pearl">Mona Lisa × Pearl Earring</button>
+          <button type="button" class="chip-btn" data-pair="starry-night,the-scream">Starry Night × The Scream</button>
+          <button type="button" class="chip-btn" data-pair="water-lilies,great-wave">Water Lilies × Great Wave</button>
+          <button type="button" class="chip-btn" data-pair="tortoise-trainer,my-hell">Tortoise Trainer × My Hell</button>
+        </div>
+        <div class="compare-cards" id="compareCards"></div>
+      </div>
+    </section>
+
+    <section class="detail-section" id="detail" hidden>
+      <div class="detail-top">
+        <button class="back-button" id="backButton" type="button" data-i18n="backToCollection">Back to collection</button>
+
+        <div class="detail-utility-actions">
+          <button type="button" class="nav-art-btn" id="favDetailBtn" aria-pressed="false" data-i18n="saveFav">Save</button>
+          <button type="button" class="nav-art-btn" id="shareDetailBtn" data-i18n="shareBtn">Share</button>
+          <button type="button" class="nav-art-btn" id="qrDetailBtn" data-i18n="qrBtn">QR Label</button>
+        </div>
+
+        <div class="detail-nav-group">
+          <button class="nav-art-btn" id="prevArtBtn" type="button" data-i18n="prevBtn">Prev</button>
+          <span class="detail-number" id="detailNumber"></span>
+          <button class="nav-art-btn" id="nextArtBtn" type="button" data-i18n="nextBtn">Next</button>
+        </div>
+      </div>
+
+      <div class="detail-tour-bar" id="detailTourBar" hidden>
+        <span id="detailTourText"></span>
+        <div class="detail-tour-btns">
+          <button type="button" class="nav-art-btn" id="detailTourNext" data-i18n="nextStop">Next tour stop</button>
+          <button type="button" class="nav-art-btn" id="detailTourExit" data-i18n="exitTour">Exit tour</button>
+        </div>
+      </div>
+
+      <div class="detail-layout">
+        <div class="artwork-visual-col">
+          <div class="artwork-visual" id="artworkVisual">
+            <div class="visual-stage" id="visualStage">
+              <img id="artworkImage" alt="" hidden>
+              <div class="image-placeholder" id="imagePlaceholder">
+                <span>ARTWORK IMAGE</span>
+                <small>Loading artwork...</small>
+              </div>
+              <div class="hotspots-layer" id="hotspotsLayer" hidden aria-label="Interactive spatial regions"></div>
+              <div class="sonify-layer" id="sonifyLayer" hidden aria-label="Live pixel sonification surface">
+                <div class="sonify-cursor" id="sonifyCursor" hidden></div>
+              </div>
+            </div>
+
+            <div class="audio-first-veil" id="audioFirstVeil" hidden>
+              <div id="veilIntroState" class="veil-state">
+                <p class="eyebrow" data-i18n="veilEyebrow">Audio-first empathy mode</p>
+                <h3 data-i18n="veilTitle">Listen first, imagine the scene.</h3>
+                <p data-i18n="veilText">Picture the forms, light and mood in your mind while listening. Reveal the artwork whenever you choose.</p>
+                <div class="veil-actions">
+                  <button type="button" class="primary-pill pill-btn" id="veilListenBtn" data-i18n="veilListen">Listen to description</button>
+                  <button type="button" class="pill-btn veil-reveal-btn" id="veilStartSketchBtn" data-i18n="sketchStartBtn">Sketch while listening</button>
+                  <button type="button" class="pill-btn veil-reveal-btn" id="veilRevealBtn" data-i18n="veilReveal">Reveal artwork</button>
+                </div>
+              </div>
+
+              <div id="sketchPadWrap" class="sketch-pad-wrap" hidden>
+                <div class="sketch-toolbar">
+                  <div class="sketch-colors" role="group" aria-label="Brush color">
+                    <button type="button" class="sketch-swatch active" data-color="#201e1a" style="background:#201e1a" aria-label="Charcoal"></button>
+                    <button type="button" class="sketch-swatch" data-color="#c79b54" style="background:#c79b54" aria-label="Gold"></button>
+                    <button type="button" class="sketch-swatch" data-color="#2b5d8f" style="background:#2b5d8f" aria-label="Blue"></button>
+                    <button type="button" class="sketch-swatch" data-color="#b53b2e" style="background:#b53b2e" aria-label="Crimson"></button>
+                    <button type="button" class="sketch-swatch" data-color="#477a56" style="background:#477a56" aria-label="Green"></button>
+                    <button type="button" class="sketch-swatch" data-color="#e5b84b" style="background:#e5b84b" aria-label="Yellow"></button>
+                  </div>
+                  <div class="sketch-tools">
+                    <button type="button" class="sketch-tool-btn" id="sketchSizeBtn" data-size="4">●</button>
+                    <button type="button" class="sketch-tool-btn" id="sketchEraserBtn" data-i18n="sketchEraser">Eraser</button>
+                    <button type="button" class="sketch-tool-btn" id="sketchUndoBtn" data-i18n="sketchUndo">Undo</button>
+                    <button type="button" class="sketch-tool-btn" id="sketchClearBtn" data-i18n="sketchClear">Clear</button>
+                  </div>
+                </div>
+                <canvas id="empathySketchCanvas" width="520" height="360" aria-label="Sketch what you imagine while listening"></canvas>
+                <div class="veil-actions">
+                  <button type="button" class="primary-pill pill-btn" id="sketchListenBtn" data-i18n="veilListen">Listen to description</button>
+                  <button type="button" class="pill-btn veil-reveal-btn" id="sketchRevealCompareBtn" data-i18n="sketchRevealBtn">Reveal &amp; Compare</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="visual-label" id="visualLabel"></div>
+          </div>
+
+          <div class="visual-toolbar">
+            <button type="button" class="visual-tool-btn" id="toggleAudioFirstBtn" aria-pressed="false">
+              <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg> <span id="toggleAudioFirstLabel" data-i18n="audioFirstToggle">Audio-First (Hide visual)</span>
+            </button>
+            <button type="button" class="visual-tool-btn" id="toggleHotspotsBtn" aria-pressed="false">
+              <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.5"/></svg> <span data-i18n="hotspotsToggle">Explore Regions (3D)</span>
+            </button>
+            <button type="button" class="visual-tool-btn" id="toggleSonifyBtn" aria-pressed="false">
+              <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M2 12c2-5 4-5 6 0s4 5 6 0 4-5 6 0"/></svg> <span id="toggleSonifyLabel" data-i18n="sonifyToggle">Feel with Sound</span>
+            </button>
+            <button type="button" class="visual-tool-btn" id="openZoomBtn">
+              <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></svg> <span data-i18n="zoomBtn">Zoom / Inspect</span>
+            </button>
+            <select id="visionFilterSelect" class="visual-tool-select" aria-label="Vision accessibility filter">
+              <option value="none" data-i18n="visionNormal">Vision: Normal</option>
+              <option value="contour" data-i18n="visionContour">High-Contrast Contours</option>
+              <option value="protanopia" data-i18n="visionProtanopia">Protanopia (Red-blind)</option>
+              <option value="deuteranopia" data-i18n="visionDeuteranopia">Deuteranopia (Green-blind)</option>
+              <option value="tritanopia" data-i18n="visionTritanopia">Tritanopia (Blue-blind)</option>
+              <option value="mono" data-i18n="visionMono">Monochrome</option>
+            </select>
+          </div>
+
+          <div class="sonify-readout" id="sonifyReadout" hidden role="region" aria-live="polite">
+            <div class="sonify-readout-top">
+              <span class="sonify-swatch" id="sonifySwatch"></span>
+              <div>
+                <strong id="sonifyColorName">Move or drag across the artwork</strong>
+                <small id="sonifyMeta" class="hotspot-hint" data-i18n="sonifyHint">Move or drag across the painting to hear light (pitch), color warmth (timbre), and left/right 3D stereo position.</small>
+              </div>
+            </div>
+          </div>
+
+          <div class="sketch-compare-box" id="sketchCompareBox" hidden>
+            <div class="sensory-palette-head">
+              <p class="eyebrow" data-i18n="sketchCompareTitle">YOUR MENTAL IMAGE VS. THE ORIGINAL</p>
+              <button type="button" class="listen-reflection-btn" id="closeSketchCompareBtn" data-i18n="sketchCloseCompare">Close</button>
+            </div>
+            <div class="sketch-compare-grid">
+              <figure>
+                <img id="sketchPreviewImg" alt="Your sketch">
+                <figcaption>Your Sketch</figcaption>
+              </figure>
+              <figure>
+                <img id="sketchOriginalImg" alt="Original artwork">
+                <figcaption>Original Artwork</figcaption>
+              </figure>
+            </div>
+            <button type="button" class="primary-pill pill-btn" id="downloadSketchCompareBtn" data-i18n="sketchDownloadBtn">Download Comparison Card (PNG)</button>
+          </div>
+
+          <div class="hotspot-readout" id="hotspotReadout" hidden role="region" aria-live="polite">
+            <div class="hotspot-readout-head">
+              <strong id="hotspotReadoutTitle">Spatial Regions</strong>
+              <span class="hotspot-hint" data-i18n="hotspotsHint">Click, Tab, or drag across the numbered regions to hear spatial descriptions.</span>
+            </div>
+            <p id="hotspotReadoutText"></p>
+            <div class="hotspot-pill-list" id="hotspotPillList"></div>
+          </div>
+
+          <div class="sensory-palette-box" id="sensoryPaletteBox">
+            <div class="sensory-palette-head">
+              <p class="eyebrow" data-i18n="paletteEyebrow">Sensory colour palette</p>
+              <button type="button" class="listen-reflection-btn" id="listenPaletteBtn" data-i18n="listenPalette">Hear palette</button>
+            </div>
+            <div class="palette-list" id="paletteList"></div>
+          </div>
+        </div>
+
+        <div class="detail-copy">
+          <p class="eyebrow" id="artworkMovement"></p>
+          <h2 id="artworkTitle" tabindex="-1"></h2>
+          <p class="artist-line" id="artworkArtist"></p>
+          <p class="location-line" id="artworkLocation"></p>
+          <div class="artwork-specs" id="artworkSpecs"></div>
+          <p class="artwork-description" id="artworkDescription"></p>
+
+          <div class="divider"></div>
+
+          <p class="eyebrow" data-i18n="chooseExperience">Choose your experience</p>
+          <div class="mode-switch">
+            <button class="mode-button active" id="traditionalMode" type="button" aria-pressed="true" data-i18n="modeTraditional">01 / Traditional</button>
+            <button class="mode-button" id="exploreMode" type="button" aria-pressed="false" data-i18n="modeExplore">02 / Explore your interests</button>
+          </div>
+
+          <div id="traditionalPanel" class="audio-panel">
+            <h3 data-i18n="tradHeading">A complete audio journey</h3>
+            <p data-i18n="tradDesc">A continuous, objective visual description of the artwork's forms and layout.</p>
+            <button class="listen-button" type="button" data-layer="traditional">
+              <span class="sound-icon"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></span>
+              <span data-i18n="listenDescBtn">Listen to the description</span>
+              <span class="layer-heard-badge" data-heard-layer="traditional" hidden>✓</span>
+              
+            </button>
+          </div>
+
+          <div id="explorePanel" class="audio-panel" hidden>
+            <h3 data-i18n="exploreHeading">What would you like to discover?</h3>
+            <p data-i18n="exploreDesc">Choose a layer — or play all four layers in one uninterrupted sequence.</p>
+            <button type="button" class="play-all-layers-btn" id="playAllLayersBtn" data-i18n="playAllLayers">Play all 4 layers in sequence</button>
+
+            <div class="layer-list">
+              <button class="layer-button" type="button" data-layer="observation">
+                <span class="layer-index"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="13" class="sh-blue"/></svg></span>
+                <span><strong data-i18n="layer1Title">What can be observed?</strong><small data-i18n="layer1Sub">Step-by-step foreground to background visual details</small></span>
+                <span class="layer-heard-badge" data-heard-layer="observation" hidden>✓</span>
+                <span class="sound-icon"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></span>
+              </button>
+              <button class="layer-button" type="button" data-layer="context">
+                <span class="layer-index"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><polygon points="15,2 29,28 1,28" class="sh-yellow"/></svg></span>
+                <span><strong data-i18n="layer2Title">What is the story behind it?</strong><small data-i18n="layer2Sub">Historical and personal context of the artist</small></span>
+                <span class="layer-heard-badge" data-heard-layer="context" hidden>✓</span>
+                <span class="sound-icon"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></span>
+              </button>
+              <button class="layer-button" type="button" data-layer="technique">
+                <span class="layer-index"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><rect x="3" y="3" width="24" height="24" class="sh-red"/></svg></span>
+                <span><strong data-i18n="layer3Title">How was it created?</strong><small data-i18n="layer3Sub">Materials and artistic techniques</small></span>
+                <span class="layer-heard-badge" data-heard-layer="technique" hidden>✓</span>
+                <span class="sound-icon"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></span>
+              </button>
+              <button class="layer-button" type="button" data-layer="interpretation">
+                <span class="layer-index"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><line x1="3" y1="27" x2="27" y2="3" class="sh-ink"/></svg></span>
+                <span><strong data-i18n="layer4Title">What might it make us feel?</strong><small data-i18n="layer4Sub">Mood and documented art-historical interpretations</small></span>
+                <span class="layer-heard-badge" data-heard-layer="interpretation" hidden>✓</span>
+                <span class="sound-icon"><svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg></span>
+              </button>
+            </div>
+          </div>
+
+          <div class="player-wrap" id="playerWrap" hidden>
+            <div class="player-heading">
+              <span id="nowPlaying">Now playing</span>
+              <div class="player-controls">
+                <button id="prevSentenceBtn" type="button" class="control-pill" title="Previous sentence (J)" data-i18n="prevSentence">Sentence</button>
+                <button id="pauseResumeButton" type="button" class="control-pill" data-i18n="pause">Pause</button>
+                <button id="nextSentenceBtn" type="button" class="control-pill" title="Next sentence (L)" data-i18n="nextSentence">Sentence</button>
+                <button id="stopButton" type="button" class="control-pill stop" data-i18n="stop">Stop</button>
+              </div>
+            </div>
+
+            <div class="audio-progress-bar" id="audioProgressBar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Narration progress">
+              <div class="audio-progress-fill" id="audioProgressFill"></div>
+            </div>
+
+            <div class="voice-select-row">
+              <label for="voiceSelect" class="speed-label" data-i18n="narratorVoice">Narrator Voice:</label>
+              <select id="voiceSelect" class="voice-select" aria-label="Select narrator voice"></select>
+              <button type="button" class="control-pill" id="openAiFromPlayerBtn" data-i18n="aiSettingsBtn">Studio Voice &amp; AI</button>
+            </div>
+
+            <div class="speed-bar" role="group" aria-label="Narration playback speed">
+              <span class="speed-label" data-i18n="speedLabel">Speed:</span>
+              <button type="button" class="speed-btn" data-rate="0.5" aria-pressed="false">0.5x</button>
+              <button type="button" class="speed-btn" data-rate="0.75" aria-pressed="false">0.75x</button>
+              <button type="button" class="speed-btn active" data-rate="1" aria-pressed="true">1.0x</button>
+              <button type="button" class="speed-btn" data-rate="1.25" aria-pressed="false">1.25x</button>
+              <button type="button" class="speed-btn" data-rate="1.5" aria-pressed="false">1.5x</button>
+              <button type="button" class="ambient-btn" id="ambientToggle" aria-pressed="false" data-i18n="galleryToneOff">Soundscape: Off</button>
+            </div>
+
+            <div class="volume-row">
+              <label class="vol-control">
+                <span class="speed-label" data-i18n="voiceVol">Voice</span>
+                <input type="range" id="voiceVolSlider" min="0" max="1" step="0.05" value="1" aria-label="Narration volume">
+              </label>
+              <label class="vol-control">
+                <span class="speed-label" data-i18n="ambientVol">Atmosphere</span>
+                <input type="range" id="ambientVolSlider" min="0" max="1" step="0.05" value="0.4" aria-label="Soundscape volume">
+              </label>
+            </div>
+
+            <p class="audio-status" id="audioStatus" role="status" aria-live="polite"></p>
+            <details class="transcript" open>
+              <summary data-i18n="transcriptSummary">Interactive transcript (click any sentence to jump)</summary>
+              <div id="transcriptText" class="transcript-sentences"></div>
+            </details>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="docent-box">
+            <h3 data-i18n="docentTitle">Have a specific question?</h3>
+            <p class="reflection-sub" data-i18n="docentSub">Ask by typing or speaking — grounded in art-historical documentation and read aloud.</p>
+            <div class="docent-chips" id="docentChips"></div>
+            <form id="docentForm" class="docent-form">
+              <input type="text" id="docentInput" placeholder="e.g. How big is it? What paint was used?" aria-label="Ask a question about this artwork">
+              <button type="button" id="docentMicBtn" class="dictate-btn" aria-label="Speak your question" title="Speak your question"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+              <button type="submit" class="submit-reflection-btn" data-i18n="docentAskBtn">Ask</button>
+            </form>
+            <div class="docent-answer" id="docentAnswerBox" hidden aria-live="polite">
+              <div class="docent-answer-head">
+                <strong id="docentQuestionEcho"></strong>
+                <button type="button" class="listen-reflection-btn" id="docentListenBtn" data-i18n="docentListenBtn">Hear answer</button>
+              </div>
+              <p id="docentAnswerText"></p>
+            </div>
+          </div>
+
+          <div class="divider"></div>
+
+          <div class="reflection-box">
+            <h3 data-i18n="reflectionTitle">What does this artwork make you feel?</h3>
+            <p class="reflection-prompt-quote" id="reflectionPromptQuote"></p>
+            <p class="reflection-sub" data-i18n="reflectionSub">Share your personal interpretation by typing or using your voice. Other visitors can listen to your thoughts.</p>
+
+            <form id="reflectionForm" class="reflection-form">
+              <div class="reflection-inputs">
+                <input type="text" id="visitorName" placeholder="Your name (optional)" aria-label="Your name">
+                <button type="button" id="voiceDictateBtn" class="dictate-btn" aria-label="Dictate reflection using microphone" data-i18n="speakThought">Speak thought</button>
+              </div>
+              <div class="mood-selector">
+                <span class="small-label" data-i18n="moodPrompt">Tag a feeling (optional):</span>
+                <div class="mood-chips" id="moodChips" role="group" aria-label="Feeling tags"></div>
+              </div>
+              <textarea id="visitorThought" rows="3" placeholder="Write or dictate what you heard, imagined, or felt..." required aria-label="Your reflection"></textarea>
+              <div class="reflection-form-actions">
+                <button type="submit" class="submit-reflection-btn" data-i18n="addReflection">Add to reflection wall</button>
+                <button type="button" class="pill-btn" id="downloadJournalBtn" data-i18n="journalBtn">Download My Museum Journal</button>
+              </div>
+            </form>
+
+            <div id="reflectionList" class="reflection-list" aria-live="polite"></div>
+          </div>
+
+          <p class="source-note" data-i18n="sourceNote">Artwork facts and interpretations are supported by established art-historical documentation and museum archives.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer id="toolsFooter">
+    <div class="footer-top">
+      <a class="brand" href="#top"><svg class="brand-mark" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="17" r="12" fill="var(--blue)"/><polygon points="22,5 33,29 11,29" fill="var(--yellow)" style="mix-blend-mode:multiply"/></svg><span>ARTIFACT</span></a>
+      <p data-i18n="footerTagline">Art belongs to everyone. The experience should, too.</p>
+      <span data-i18n="footerCredit">AN INDEPENDENT STUDENT RESEARCH PROJECT</span>
+    </div>
+    <div class="footer-tools" role="region" aria-label="Museum and research tools">
+      <button type="button" class="footer-tool-btn" id="openUploadBtnFooter" data-i18n="uploadArtBtn">Upload Your Own Art</button>
+      <button type="button" class="footer-tool-btn" id="openAiSettingsBtn" data-i18n="aiSettingsBtn">Studio Voice &amp; AI</button>
+      <button type="button" class="footer-tool-btn" id="openQrSheetBtn" data-i18n="toolsQrSheet">Exhibition QR Sheet</button>
+      <button type="button" class="footer-tool-btn" id="openCuratorBtn" data-i18n="toolsCurator">Curator Studio</button>
+      <button type="button" class="footer-tool-btn" id="openResearchBtn" data-i18n="toolsResearch">Research &amp; Feedback</button>
+      <button type="button" class="footer-tool-btn" id="installPwaBtn" hidden data-i18n="toolsInstall">Install App (PWA)</button>
+      <span class="offline-badge" id="offlineBadge" hidden data-i18n="offlineReady">Offline ready</span>
+    </div>
+  </footer>
+
+  <div class="modal-backdrop" id="a11yModal" hidden role="dialog" aria-modal="true" aria-labelledby="a11yModalTitle">
+    <div class="modal-panel modal-drawer">
+      <div class="modal-head">
+        <h3 id="a11yModalTitle" data-i18n="a11yDrawerTitle">Accessibility &amp; Reading Preferences</h3>
+        <button type="button" class="modal-close" data-close-modal="a11yModal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="modal-body a11y-settings-body">
+        <div class="setting-group">
+          <label class="setting-label" data-i18n="themeLabel">Color Theme</label>
+          <div class="theme-grid" role="group" aria-label="Theme options">
+            <button type="button" class="theme-opt" data-theme="default" data-i18n="themeDefault">Gallery Light</button>
+            <button type="button" class="theme-opt" data-theme="dark" data-i18n="themeDark">Dark Mode</button>
+            <button type="button" class="theme-opt" data-theme="sepia" data-i18n="themeSepia">Sepia Low-Glare</button>
+            <button type="button" class="theme-opt" data-theme="high-contrast" data-i18n="themeHighContrast">High Contrast</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label class="setting-label" data-i18n="textSizeLabel">Text Size</label>
+          <div class="scale-grid" role="group" aria-label="Text size options">
+            <button type="button" class="scale-opt" data-scale="1">100%</button>
+            <button type="button" class="scale-opt" data-scale="1.15">115%</button>
+            <button type="button" class="scale-opt" data-scale="1.3">130%</button>
+            <button type="button" class="scale-opt" data-scale="1.5">150%</button>
+          </div>
+        </div>
+
+        <div class="setting-group">
+          <label for="drawerVisionFilter" class="setting-label" data-i18n="visionFilterLabel">Vision Filter</label>
+          <select id="drawerVisionFilter" class="filter-select" style="width:100%">
+            <option value="none" data-i18n="visionNormal">Vision: Normal</option>
+            <option value="contour" data-i18n="visionContour">High-Contrast Contours</option>
+            <option value="protanopia" data-i18n="visionProtanopia">Protanopia (Red-blind)</option>
+            <option value="deuteranopia" data-i18n="visionDeuteranopia">Deuteranopia (Green-blind)</option>
+            <option value="tritanopia" data-i18n="visionTritanopia">Tritanopia (Blue-blind)</option>
+            <option value="mono" data-i18n="visionMono">Monochrome</option>
+          </select>
+        </div>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="prefDyslexia">
+          <span data-i18n="dyslexiaLabel">Dyslexia-Friendly Font (Atkinson Hyperlegible)</span>
+        </label>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="prefSpacing">
+          <span data-i18n="spacingLabel">Increased Line &amp; Letter Spacing</span>
+        </label>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="prefReducedMotion">
+          <span data-i18n="reducedMotionLabel">Reduce Animations &amp; Auto-Slide</span>
+        </label>
+
+        <label class="toggle-row">
+          <input type="checkbox" id="prefAudioFirstDefault">
+          <span data-i18n="audioFirstDefaultLabel">Audio-First Mode by Default (Hide artwork until revealed)</span>
+        </label>
+
+        <button type="button" class="pill-btn" id="resetPrefsBtn" data-i18n="resetPrefs">Reset all preferences</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="zoomModal" hidden role="dialog" aria-modal="true" aria-labelledby="zoomModalTitle">
+    <div class="modal-panel modal-wide zoom-panel">
+      <div class="modal-head">
+        <h3 id="zoomModalTitle" data-i18n="magnifierTitle">High-Resolution Inspection</h3>
+        <div class="zoom-controls">
+          <button type="button" class="pill-btn" id="zoomOutBtn" aria-label="Zoom out">−</button>
+          <span id="zoomLevelLabel">100%</span>
+          <button type="button" class="pill-btn" id="zoomInBtn" aria-label="Zoom in">+</button>
+          <button type="button" class="pill-btn" id="zoomResetBtn">Reset</button>
+          <button type="button" class="modal-close" data-close-modal="zoomModal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+      </div>
+      <div class="zoom-viewport" id="zoomViewport">
+        <img id="zoomImage" alt="">
+      </div>
+      <p class="zoom-caption" id="zoomCaption"></p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="qrModal" hidden role="dialog" aria-modal="true" aria-labelledby="qrModalTitle">
+    <div class="modal-panel modal-wide">
+      <div class="modal-head no-print">
+        <h3 id="qrModalTitle" data-i18n="qrModalTitle">Exhibition QR Labels</h3>
+        <div class="modal-head-actions">
+          <button type="button" class="primary-pill pill-btn" id="printQrBtn" data-i18n="printQrBtn">Print QR Sheet</button>
+          <button type="button" class="modal-close" data-close-modal="qrModal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <p class="reflection-sub no-print" data-i18n="qrModalSub">Print and place beside artworks or presentation boards. Visitors scan to open the audio experience directly.</p>
+        <div class="qr-grid" id="qrGrid"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="curatorModal" hidden role="dialog" aria-modal="true" aria-labelledby="curatorModalTitle">
+    <div class="modal-panel modal-wide">
+      <div class="modal-head">
+        <h3 id="curatorModalTitle" data-i18n="curatorTitle">Curator Studio — Add or Validate Artwork</h3>
+        <button type="button" class="modal-close" data-close-modal="curatorModal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="reflection-sub" data-i18n="curatorSub">Create a new artwork entry, test it immediately in this gallery session, or export updated JSON.</p>
+        <form id="curatorForm" class="curator-form">
+          <div class="curator-row">
+            <label>ID (slug)<input type="text" id="curId" placeholder="e.g. nighthawks" required></label>
+            <label>Title<input type="text" id="curTitle" placeholder="Nighthawks" required></label>
+            <label>Artist<input type="text" id="curArtist" placeholder="Edward Hopper" required></label>
+          </div>
+          <div class="curator-row">
+            <label>Year<input type="text" id="curYear" placeholder="1942" required></label>
+            <label>Movement<input type="text" id="curMovement" placeholder="American Realism" required></label>
+            <label>Location<input type="text" id="curLocation" placeholder="Art Institute of Chicago" required></label>
+          </div>
+          <div class="curator-row">
+            <label>Dimensions<input type="text" id="curDimensions" placeholder="84.1 × 152.4 cm"></label>
+            <label>Medium<input type="text" id="curMedium" placeholder="Oil on canvas"></label>
+            <label>Accent Color<input type="color" id="curAccent" value="#4a6b7c"></label>
+          </div>
+          <label>Image Path or URL<input type="text" id="curImage" placeholder="assets/images/nighthawks.jpg"></label>
+          <label>Short Description<input type="text" id="curDesc" required placeholder="Four figures sit inside a brightly lit corner diner late at night."></label>
+          <label>Traditional Audio Description<textarea id="curTraditional" rows="2" required></textarea></label>
+          <label>01 / Observation Layer<textarea id="curObservation" rows="2"></textarea></label>
+          <label>02 / Context Layer<textarea id="curContext" rows="2"></textarea></label>
+          <label>03 / Technique Layer<textarea id="curTechnique" rows="2"></textarea></label>
+          <label>04 / Interpretation Layer<textarea id="curInterpretation" rows="2"></textarea></label>
+          <div class="curator-actions">
+            <button type="submit" class="submit-reflection-btn" data-i18n="curatorAddTest">Add to Session &amp; Preview</button>
+            <button type="button" class="pill-btn" id="curatorCopyBtn" data-i18n="curatorCopyJson">Copy Artwork JSON</button>
+            <button type="button" class="pill-btn" id="curatorDownloadBtn" data-i18n="curatorDownloadAll">Download Full artworks.json</button>
+          </div>
+          <p class="audio-status" id="curatorStatus" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="researchModal" hidden role="dialog" aria-modal="true" aria-labelledby="researchModalTitle">
+    <div class="modal-panel modal-wide">
+      <div class="modal-head">
+        <h3 id="researchModalTitle" data-i18n="researchTitle">Research Insights &amp; Visitor Feedback</h3>
+        <button type="button" class="modal-close" data-close-modal="researchModal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="reflection-sub" data-i18n="researchSub">Transparent anonymous session metrics supporting this independent inclusive-art research project.</p>
+        <div class="metrics-grid" id="metricsGrid"></div>
+        <div class="curator-actions">
+          <button type="button" class="pill-btn" id="exportResearchJsonBtn" data-i18n="exportJson">Export Metrics (JSON)</button>
+          <button type="button" class="pill-btn" id="exportResearchCsvBtn" data-i18n="exportCsv">Export Metrics (CSV)</button>
+        </div>
+
+        <div class="divider"></div>
+        <h4>Quick Accessibility Study Feedback (30s)</h4>
+        <form id="feedbackForm" class="curator-form">
+          <label>Which mode felt most meaningful to you?
+            <select id="fbMode" class="filter-select">
+              <option value="explore">02 / Explore by Layers (Observation, Story, Technique, Mood)</option>
+              <option value="traditional">01 / Traditional Continuous Description</option>
+              <option value="both">Both equally valuable</option>
+            </select>
+          </label>
+          <label>How accessible and easy to navigate was ARTIFACT? (1–5)
+            <select id="fbRating" class="filter-select">
+              <option value="5">5 — Effortless &amp; very inclusive</option>
+              <option value="4">4 — Good</option>
+              <option value="3">3 — Neutral</option>
+              <option value="2">2 — Needs improvement</option>
+              <option value="1">1 — Difficult</option>
+            </select>
+          </label>
+          <label>Any suggestion for museum accessibility?
+            <textarea id="fbComment" rows="2" placeholder="Optional note for the research study..."></textarea>
+          </label>
+          <button type="submit" class="submit-reflection-btn">Submit Study Feedback</button>
+          <p class="audio-status" id="feedbackStatus" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="uploadModal" hidden role="dialog" aria-modal="true" aria-labelledby="uploadModalTitle">
+    <div class="modal-panel modal-wide">
+      <div class="modal-head">
+        <h3 id="uploadModalTitle" data-i18n="uploadModalTitle">Upload &amp; Listen to Your Own Artwork</h3>
+        <button type="button" class="modal-close" data-close-modal="uploadModal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="reflection-sub" data-i18n="uploadModalSub">Upload any painting or take a photo. ARTIFACT analyzes its colors, composition and regions so you can listen, explore hotspots and feel it with sound.</p>
+        <form id="uploadArtForm" class="curator-form">
+          <label class="upload-dropzone" for="uploadFileInput">
+            <input type="file" id="uploadFileInput" accept="image/*" capture="environment" hidden>
+            <span id="uploadDropLabel" data-i18n="uploadDropText">Choose an image or take a photo</span>
+            <img id="uploadPreviewImg" alt="Uploaded artwork preview" hidden>
+          </label>
+          <label>
+            <span data-i18n="uploadTitleLabel">Artwork Title (optional)</span>
+            <input type="text" id="uploadTitleInput" placeholder="e.g. Afternoon Light Study">
+          </label>
+          <div class="curator-actions">
+            <button type="submit" class="submit-reflection-btn" id="uploadAnalyzeBtn" data-i18n="uploadAnalyzeBtn">Analyze &amp; Create Audio Guide</button>
+          </div>
+          <p class="audio-status" id="uploadStatus" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="aiSettingsModal" hidden role="dialog" aria-modal="true" aria-labelledby="aiModalTitle">
+    <div class="modal-panel">
+      <div class="modal-head">
+        <h3 id="aiModalTitle" data-i18n="aiModalTitle">Studio Narrator (Gemini TTS) &amp; Live AI Settings</h3>
+        <button type="button" class="modal-close" data-close-modal="aiSettingsModal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="reflection-sub" data-i18n="aiModalSub">Enable natural studio narration (Gemini 3.8 Flash TTS) and live Gemini 4 Hydrogen Vision + Museum Docent. Everything also works offline with browser voices.</p>
+        <form id="aiSettingsForm" class="curator-form">
+          <label class="toggle-row">
+            <input type="checkbox" id="aiStudioVoiceToggle">
+            <span data-i18n="studioVoiceLabel">Enable Studio Natural Voice (Gemini 3.8 Flash TTS)</span>
+          </label>
+          <label>
+            <span data-i18n="studioVoiceSelect">Curator Voice Persona</span>
+            <select id="aiStudioVoiceSelect" class="filter-select">
+              <option value="Kore">Kore (Warm &amp; Clear Museum Guide)</option>
+              <option value="Aoede">Aoede (Expressive &amp; Reflective)</option>
+              <option value="Puck">Puck (Energetic &amp; Engaging)</option>
+              <option value="Charon">Charon (Deep &amp; Grounded)</option>
+              <option value="Fenrir">Fenrir (Rich Baritone)</option>
+              <option value="Leda">Leda (Gentle &amp; Calm)</option>
+            </select>
+          </label>
+          <label>
+            <span data-i18n="geminiKeyLabel">Optional Gemini API Key (saved only in your browser)</span>
+            <input type="password" id="aiGeminiKeyInput" placeholder="AIza... (optional if server has GEMINI_API_KEY)" autocomplete="off">
+          </label>
+          <button type="submit" class="submit-reflection-btn" data-i18n="saveAiSettings">Save AI Settings</button>
+          <p class="audio-status" id="aiSettingsStatus" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/artworks-fallback.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio-engine.js"></script>
+  <script src="js/sensory.js"></script>
+  <script src="js/sketch.js"></script>
+  <script src="js/ai-studio.js"></script>
+  <script src="js/qr.js"></script>
+  <script src="js/docent.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

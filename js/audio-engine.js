@@ -1,0 +1,561 @@
+
+(function () {
+  const synth = window.speechSynthesis;
+
+  const state = {
+    voices: [],
+    sentences: [],
+    index: 0,
+    isReading: false,
+    isPaused: false,
+    rate: 1.0,
+    voiceVolume: 1.0,
+    voiceName: '',
+    lang: 'en',
+    label: '',
+    text: '',
+    timer: null,
+    activeAudioEl: null,
+    onSentence: null,
+    onStateChange: null,
+    onComplete: null
+  };
+
+  const ambient = {
+    ctx: null,
+    masterGain: null,
+    nodes: [],
+    isOn: false,
+    volume: 0.4,
+    profile: 'warm-interior'
+  };
+
+  const SOUNDSCAPES = {
+    'night-cosmos': {
+      freqs: [130.81, 196.0, 246.94, 293.66],
+      wave: 'sine',
+      noise: 'brown',
+      filterFreq: 260,
+      noiseGain: 0.14
+    },
+    'ocean-wave': {
+      freqs: [110.0, 164.81, 220.0, 246.94],
+      wave: 'sine',
+      noise: 'pink',
+      filterFreq: 420,
+      noiseGain: 0.32,
+      lfoRate: 0.14
+    },
+    'serene-water': {
+      freqs: [174.61, 220.0, 261.63, 329.63],
+      wave: 'sine',
+      noise: 'pink',
+      filterFreq: 310,
+      noiseGain: 0.12,
+      lfoRate: 0.08
+    },
+    'tension-expression': {
+      freqs: [146.83, 174.61, 207.65, 293.66],
+      wave: 'triangle',
+      noise: 'brown',
+      filterFreq: 220,
+      noiseGain: 0.18
+    },
+    'warm-interior': {
+      freqs: [164.81, 207.65, 246.94, 329.63],
+      wave: 'sine',
+      noise: null
+    },
+    'golden-luminous': {
+      freqs: [196.0, 246.94, 293.66, 369.99],
+      wave: 'sine',
+      noise: null
+    },
+    'monochrome-somber': {
+      freqs: [110.0, 130.81, 164.81, 220.0],
+      wave: 'sine',
+      noise: 'brown',
+      filterFreq: 180,
+      noiseGain: 0.15
+    },
+    'coastal-breeze': {
+      freqs: [146.83, 220.0, 277.18, 329.63],
+      wave: 'sine',
+      noise: 'pink',
+      filterFreq: 480,
+      noiseGain: 0.22,
+      lfoRate: 0.11
+    },
+    'renaissance-air': {
+      freqs: [146.83, 185.0, 220.0, 293.66],
+      wave: 'sine',
+      noise: null
+    }
+  };
+
+  function scoreVoice(v, lang) {
+    const n = v.name.toLowerCase();
+    let score = 0;
+    if (v.lang.toLowerCase().startsWith(lang)) score += 200;
+    if (n.includes('natural') || n.includes('neural')) score += 100;
+    if (n.includes('online')) score += 50;
+    if (lang === 'en') {
+      if (n.includes('google uk english female') || n.includes('google us english')) score += 40;
+      if (/(samantha|daniel|serena|ava|aria|jenny|libby|sonia)/.test(n)) score += 35;
+      if (n.includes('microsoft') && !n.includes('david') && !n.includes('zira')) score += 20;
+    } else if (lang === 'tr') {
+      if (/(emel|ahmet|yelda|tolga|google türkçe|turkish)/.test(n)) score += 45;
+    }
+    return score;
+  }
+
+  function getVoicesForLang(lang) {
+    if (!synth) return [];
+    const all = synth.getVoices();
+    if (!all.length) return [];
+    const filtered = all.filter(v => v.lang.toLowerCase().startsWith(lang));
+    const pool = filtered.length ? filtered : all;
+    state.voices = [...pool].sort((a, b) => scoreVoice(b, lang) - scoreVoice(a, lang));
+    return state.voices;
+  }
+
+  function splitSentences(text) {
+    const cleaned = String(text || '').replace(/\s+/g, ' ').trim();
+    if (!cleaned) return [];
+    const matches = cleaned.match(/[^.!?]+[.!?]+(?:\s|$)|[^.!?]+$/g);
+    return (matches || [cleaned]).map(s => s.trim()).filter(Boolean);
+  }
+
+  function estimateRemainingSeconds() {
+    const remainingWords = state.sentences
+      .slice(state.index)
+      .join(' ')
+      .split(/\s+/)
+      .filter(Boolean).length;
+    const wordsPerSec = 2.4 * state.rate;
+    return Math.max(1, Math.round(remainingWords / wordsPerSec));
+  }
+
+  function notify(status) {
+    if (typeof state.onStateChange === 'function') {
+      state.onStateChange({
+        status,
+        index: state.index,
+        total: state.sentences.length,
+        rate: state.rate,
+        isReading: state.isReading,
+        isPaused: state.isPaused,
+        remainingSec: estimateRemainingSeconds(),
+        label: state.label
+      });
+    }
+  }
+
+  function clearTimer() {
+    if (state.timer) {
+      clearTimeout(state.timer);
+      state.timer = null;
+    }
+  }
+
+  function stopHTMLAudio() {
+    if (state.activeAudioEl) {
+      try {
+        state.activeAudioEl.pause();
+        state.activeAudioEl.src = '';
+      } catch {}
+      state.activeAudioEl = null;
+    }
+  }
+
+  function stop(silent = false) {
+    clearTimer();
+    stopHTMLAudio();
+    state.isReading = false;
+    state.isPaused = false;
+    if (synth && (synth.speaking || synth.pending)) {
+      synth.cancel();
+    }
+    if (!silent) notify('stopped');
+  }
+
+  function speakCurrentSentence() {
+    clearTimer();
+    if (!state.isReading || state.isPaused) return;
+
+    if (state.index >= state.sentences.length) {
+      state.isReading = false;
+      state.isPaused = false;
+      notify('finished');
+      const doneCb = state.onComplete;
+      state.onComplete = null;
+      if (typeof doneCb === 'function') doneCb();
+      return;
+    }
+
+    const sentence = state.sentences[state.index];
+    if (typeof state.onSentence === 'function') {
+      state.onSentence(state.index, state.sentences.length);
+    }
+
+    if (!synth) {
+      notify('unsupported');
+      return;
+    }
+
+    const utterance = new SpeechSynthesisUtterance(sentence);
+    const voices = state.voices.length ? state.voices : getVoicesForLang(state.lang);
+    const chosen = voices.find(v => v.name === state.voiceName) || voices[0];
+    if (chosen) {
+      utterance.voice = chosen;
+      utterance.lang = chosen.lang;
+    } else {
+      utterance.lang = state.lang === 'tr' ? 'tr-TR' : 'en-US';
+    }
+
+    utterance.rate = Math.max(0.5, Math.min(2.0, state.rate * 0.96));
+    utterance.pitch = 0.99;
+    utterance.volume = state.voiceVolume;
+
+    const myIndex = state.index;
+
+    utterance.onstart = () => {
+      if (!state.isReading || state.isPaused || state.index !== myIndex) return;
+      notify('playing');
+    };
+
+    utterance.onend = () => {
+      if (!state.isReading || state.isPaused || state.index !== myIndex) return;
+      state.index++;
+      state.timer = setTimeout(() => {
+        if (state.isReading && !state.isPaused) {
+          speakCurrentSentence();
+        }
+      }, 260);
+    };
+
+    utterance.onerror = (ev) => {
+      if (ev.error === 'interrupted' || ev.error === 'canceled') return;
+      state.isReading = false;
+      state.isPaused = false;
+      notify('error');
+    };
+
+    synth.speak(utterance);
+  }
+
+  function speak(options) {
+    const {
+      text,
+      label = '',
+      lang = state.lang,
+      audioUrl = '',
+      startIndex = 0,
+      onSentence = null,
+      onStateChange = null,
+      onComplete = null
+    } = options;
+
+    stop(true);
+    state.lang = lang;
+    state.label = label;
+    state.text = text || '';
+    state.sentences = splitSentences(text);
+    state.index = Math.max(0, Math.min(startIndex, Math.max(0, state.sentences.length - 1)));
+    state.onSentence = onSentence;
+    state.onStateChange = onStateChange;
+    state.onComplete = onComplete;
+
+    if (!state.sentences.length) {
+      notify('finished');
+      return [];
+    }
+
+    if (audioUrl) {
+      const audio = new Audio(audioUrl);
+      audio.playbackRate = state.rate;
+      audio.volume = state.voiceVolume;
+      state.activeAudioEl = audio;
+      state.isReading = true;
+      state.isPaused = false;
+
+      audio.ontimeupdate = () => {
+        if (!audio.duration) return;
+        const approxIdx = Math.min(
+          state.sentences.length - 1,
+          Math.floor((audio.currentTime / audio.duration) * state.sentences.length)
+        );
+        if (approxIdx !== state.index) {
+          state.index = approxIdx;
+          if (state.onSentence) state.onSentence(state.index, state.sentences.length);
+          notify('playing');
+        }
+      };
+      audio.onended = () => {
+        state.isReading = false;
+        notify('finished');
+        const cb = state.onComplete;
+        state.onComplete = null;
+        if (typeof cb === 'function') cb();
+      };
+      audio.onerror = () => {
+
+        stopHTMLAudio();
+        speakCurrentSentence();
+      };
+      audio.play().then(() => notify('playing')).catch(() => {
+        stopHTMLAudio();
+        speakCurrentSentence();
+      });
+      return state.sentences;
+    }
+
+    state.isReading = true;
+    state.isPaused = false;
+    speakCurrentSentence();
+    return state.sentences;
+  }
+
+  function pause() {
+    if (!state.isReading || state.isPaused) return;
+    clearTimer();
+    state.isPaused = true;
+    if (state.activeAudioEl) {
+      state.activeAudioEl.pause();
+    } else if (synth) {
+
+      synth.cancel();
+    }
+    notify('paused');
+  }
+
+  function resume() {
+    if (!state.isPaused) return;
+    state.isPaused = false;
+    if (state.activeAudioEl) {
+      state.activeAudioEl.play();
+      notify('playing');
+    } else {
+      state.isReading = true;
+      speakCurrentSentence();
+    }
+  }
+
+  function togglePauseResume() {
+    if (state.isPaused) {
+      resume();
+      return 'playing';
+    }
+    if (state.isReading) {
+      pause();
+      return 'paused';
+    }
+    return 'idle';
+  }
+
+  function jumpToSentence(idx) {
+    if (!state.sentences.length) return;
+    const clamped = Math.max(0, Math.min(idx, state.sentences.length - 1));
+    clearTimer();
+    state.index = clamped;
+    if (state.activeAudioEl && state.activeAudioEl.duration) {
+      state.activeAudioEl.currentTime = (clamped / state.sentences.length) * state.activeAudioEl.duration;
+      if (state.isPaused) resume();
+      if (state.onSentence) state.onSentence(clamped, state.sentences.length);
+      notify('playing');
+      return;
+    }
+    if (synth) synth.cancel();
+    state.isReading = true;
+    state.isPaused = false;
+    speakCurrentSentence();
+  }
+
+  function stepSentence(delta) {
+    if (!state.sentences.length) return;
+    jumpToSentence(state.index + delta);
+  }
+
+  function setRate(rate) {
+    state.rate = rate;
+    if (state.activeAudioEl) {
+      state.activeAudioEl.playbackRate = rate;
+      notify(state.isPaused ? 'paused' : 'playing');
+      return;
+    }
+    if (state.isReading && !state.isPaused) {
+
+      jumpToSentence(state.index);
+    }
+  }
+
+  function setVoice(voiceName) {
+    state.voiceName = voiceName;
+    if (state.isReading && !state.isPaused && !state.activeAudioEl) {
+      jumpToSentence(state.index);
+    }
+  }
+
+  function setVoiceVolume(vol) {
+    state.voiceVolume = Math.max(0, Math.min(1, vol));
+    if (state.activeAudioEl) state.activeAudioEl.volume = state.voiceVolume;
+  }
+
+  function createNoiseBuffer(ctx, type) {
+    const len = ctx.sampleRate * 3;
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const out = buf.getChannelData(0);
+    let lastOut = 0;
+    let b0 = 0, b1 = 0, b2 = 0;
+    for (let i = 0; i < len; i++) {
+      const white = Math.random() * 2 - 1;
+      if (type === 'brown') {
+        out[i] = (lastOut + 0.02 * white) / 1.02;
+        lastOut = out[i];
+        out[i] *= 2.5;
+      } else {
+        b0 = 0.99765 * b0 + white * 0.099046;
+        b1 = 0.96300 * b1 + white * 0.2965164;
+        b2 = 0.57000 * b2 + white * 1.0526913;
+        out[i] = (b0 + b1 + b2 + white * 0.1848) * 0.08;
+      }
+    }
+    return buf;
+  }
+
+  function teardownAmbientNodes() {
+    ambient.nodes.forEach(node => {
+      try { if (node.stop) node.stop(); } catch {}
+      try { node.disconnect(); } catch {}
+    });
+    ambient.nodes = [];
+  }
+
+  function startAmbient(profileName) {
+    if (profileName) ambient.profile = profileName;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return false;
+    if (!ambient.ctx) ambient.ctx = new AudioCtx();
+    if (ambient.ctx.state === 'suspended') ambient.ctx.resume();
+
+    teardownAmbientNodes();
+
+    const spec = SOUNDSCAPES[ambient.profile] || SOUNDSCAPES['warm-interior'];
+    const ctx = ambient.ctx;
+    const now = ctx.currentTime;
+
+    const master = ctx.createGain();
+    const targetGain = Math.max(0.002, ambient.volume * 0.045);
+    master.gain.setValueAtTime(0.0005, now);
+    master.gain.exponentialRampToValueAtTime(targetGain, now + 1.4);
+    master.connect(ctx.destination);
+    ambient.masterGain = master;
+    ambient.nodes.push(master);
+
+    spec.freqs.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = spec.wave || 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+      oscGain.gain.setValueAtTime(i === 0 ? 0.35 : 0.2, now);
+      osc.connect(oscGain);
+      oscGain.connect(master);
+      osc.start(now);
+      ambient.nodes.push(osc, oscGain);
+    });
+
+    if (spec.noise) {
+      const noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = createNoiseBuffer(ctx, spec.noise);
+      noiseSrc.loop = true;
+
+      const filter = ctx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(spec.filterFreq || 320, now);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(spec.noiseGain || 0.15, now);
+
+      if (spec.lfoRate) {
+        const lfo = ctx.createOscillator();
+        const lfoGain = ctx.createGain();
+        lfo.frequency.setValueAtTime(spec.lfoRate, now);
+        lfoGain.gain.setValueAtTime((spec.filterFreq || 320) * 0.45, now);
+        lfo.connect(lfoGain);
+        lfoGain.connect(filter.frequency);
+        lfo.start(now);
+        ambient.nodes.push(lfo, lfoGain);
+      }
+
+      noiseSrc.connect(filter);
+      filter.connect(nGain);
+      nGain.connect(master);
+      noiseSrc.start(now);
+      ambient.nodes.push(noiseSrc, filter, nGain);
+    }
+
+    ambient.isOn = true;
+    return true;
+  }
+
+  function stopAmbient() {
+    if (!ambient.isOn) return;
+    ambient.isOn = false;
+    if (ambient.ctx && ambient.masterGain) {
+      const now = ambient.ctx.currentTime;
+      try {
+        ambient.masterGain.gain.cancelScheduledValues(now);
+        ambient.masterGain.gain.setValueAtTime(Math.max(0.0005, ambient.masterGain.gain.value), now);
+        ambient.masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
+      } catch {}
+      setTimeout(() => {
+        if (!ambient.isOn) teardownAmbientNodes();
+      }, 480);
+    } else {
+      teardownAmbientNodes();
+    }
+  }
+
+  function setAmbientProfile(profileName) {
+    ambient.profile = profileName || 'warm-interior';
+    if (ambient.isOn) {
+      startAmbient(ambient.profile);
+    }
+  }
+
+  function setAmbientVolume(vol) {
+    ambient.volume = Math.max(0, Math.min(1, vol));
+    if (ambient.isOn && ambient.ctx && ambient.masterGain) {
+      const now = ambient.ctx.currentTime;
+      ambient.masterGain.gain.setTargetAtTime(Math.max(0.001, ambient.volume * 0.045), now, 0.08);
+    }
+  }
+
+  function toggleAmbient(profileName) {
+    if (ambient.isOn) {
+      stopAmbient();
+      return false;
+    }
+    return startAmbient(profileName);
+  }
+
+  window.ArtifactAudio = {
+    getVoicesForLang,
+    speak,
+    stop,
+    pause,
+    resume,
+    togglePauseResume,
+    jumpToSentence,
+    stepSentence,
+    setRate,
+    setVoice,
+    setVoiceVolume,
+    toggleAmbient,
+    stopAmbient,
+    setAmbientProfile,
+    setAmbientVolume,
+    isAmbientOn: () => ambient.isOn,
+    getState: () => ({ ...state })
+  };
+})();

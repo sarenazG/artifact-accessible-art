@@ -1,0 +1,24 @@
+{
+  "name": "ARTIFACT — Art, but on your terms",
+  "short_name": "ARTIFACT",
+  "description": "An inclusive audio-first and layered art exploration experience.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#f0ede5",
+  "theme_color": "#201e1a",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "assets/icons/icon-192.svg",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icons/icon-512.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
