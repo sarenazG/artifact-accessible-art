@@ -135,6 +135,7 @@
 
     Audio.setRate(prefs.rate || 1.0);
     Audio.setVoice(prefs.voiceName || '');
+    Audio.setMissingVoiceFallback((text, lang) => AI.synthesizeStudioSpeech(text, lang, true));
     Audio.setVoiceVolume(prefs.voiceVolume !== undefined ? prefs.voiceVolume : 1);
     Audio.setAmbientVolume(prefs.ambientVolume !== undefined ? prefs.ambientVolume : 0.4);
 
@@ -237,7 +238,16 @@
 
   function populateVoices() {
     const voices = Audio.getVoicesForLang(I18n.getLang());
-    if (!voices.length || !voiceSelect) return;
+    if (!voiceSelect) return;
+    if (!voices.length) {
+      // Voices loaded, but none in this language: narration goes through the Gemini studio voice.
+      if (!window.speechSynthesis || !window.speechSynthesis.getVoices().length) return;
+      voiceSelect.innerHTML = '';
+      voiceSelect.appendChild(new Option(I18n.getLang() === 'tr'
+        ? 'Gemini stüdyo sesi (cihazda Türkçe ses yok)'
+        : 'Gemini studio voice (no English voice on this device)', ''));
+      return;
+    }
 
     voiceSelect.innerHTML = '';
     voices.forEach((v) => {
@@ -1441,6 +1451,8 @@
           audioStatus.textContent = I18n.t('finishedStatus');
           $('audioProgressFill').style.width = '100%';
           $('audioProgressBar').setAttribute('aria-valuenow', '100');
+        } else if (st.status === 'loading') {
+          audioStatus.textContent = I18n.t('studioLoading');
         } else if (st.status === 'unsupported') {
           audioStatus.textContent = I18n.t('noSpeechSupport');
         } else if (st.status === 'stopped' || st.status === 'error') {

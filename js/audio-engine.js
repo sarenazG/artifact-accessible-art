@@ -18,7 +18,11 @@
     activeAudioEl: null,
     onSentence: null,
     onStateChange: null,
-    onComplete: null
+    onComplete: null,
+    // Called as fn(text, lang) -> Promise<audio url> when the device has no voice for the language.
+    missingVoiceFallback: null,
+    requestId: 0,
+    loadingFallback: false
   };
 
   const ambient = {
@@ -114,8 +118,7 @@
     const all = synth.getVoices();
     if (!all.length) return [];
     const filtered = all.filter(v => v.lang.toLowerCase().startsWith(lang));
-    const pool = filtered.length ? filtered : all;
-    state.voices = [...pool].sort((a, b) => scoreVoice(b, lang) - scoreVoice(a, lang));
+    state.voices = filtered.sort((a, b) => scoreVoice(b, lang) - scoreVoice(a, lang));
     return state.voices;
   }
 
@@ -170,6 +173,8 @@
 
   function stop(silent = false) {
     clearTimer();
+    state.requestId++;
+    state.loadingFallback = false;
     stopHTMLAudio();
     state.isReading = false;
     state.isPaused = false;
@@ -204,7 +209,7 @@
     }
 
     const utterance = new SpeechSynthesisUtterance(sentence);
-    const voices = state.voices.length ? state.voices : getVoicesForLang(state.lang);
+    const voices = getVoicesForLang(state.lang);
     const chosen = voices.find(v => v.name === state.voiceName) || voices[0];
     if (chosen) {
       utterance.voice = chosen;
@@ -244,6 +249,45 @@
     synth.speak(utterance);
   }
 
+  function playUrl(audioUrl, autoplay = true) {
+    const audio = new Audio(audioUrl);
+    audio.playbackRate = state.rate;
+    audio.volume = state.voiceVolume;
+    state.activeAudioEl = audio;
+    state.isReading = true;
+    state.isPaused = false;
+
+    audio.ontimeupdate = () => {
+      if (!audio.duration) return;
+      const approxIdx = Math.min(
+        state.sentences.length - 1,
+        Math.floor((audio.currentTime / audio.duration) * state.sentences.length)
+      );
+      if (approxIdx !== state.index) {
+        state.index = approxIdx;
+        if (state.onSentence) state.onSentence(state.index, state.sentences.length);
+        notify('playing');
+      }
+    };
+    audio.onended = () => {
+      state.isReading = false;
+      notify('finished');
+      const cb = state.onComplete;
+      state.onComplete = null;
+      if (typeof cb === 'function') cb();
+    };
+    audio.onerror = () => {
+
+      stopHTMLAudio();
+      speakCurrentSentence();
+    };
+    if (!autoplay) { state.isPaused = true; notify('paused'); return; }
+    audio.play().then(() => notify('playing')).catch(() => {
+      stopHTMLAudio();
+      speakCurrentSentence();
+    });
+  }
+
   function speak(options) {
     const {
       text,
@@ -272,41 +316,25 @@
     }
 
     if (audioUrl) {
-      const audio = new Audio(audioUrl);
-      audio.playbackRate = state.rate;
-      audio.volume = state.voiceVolume;
-      state.activeAudioEl = audio;
+      playUrl(audioUrl);
+      return state.sentences;
+    }
+
+    if (state.missingVoiceFallback && synth && synth.getVoices().length && !getVoicesForLang(lang).length) {
+      const myRequest = state.requestId;
       state.isReading = true;
       state.isPaused = false;
-
-      audio.ontimeupdate = () => {
-        if (!audio.duration) return;
-        const approxIdx = Math.min(
-          state.sentences.length - 1,
-          Math.floor((audio.currentTime / audio.duration) * state.sentences.length)
-        );
-        if (approxIdx !== state.index) {
-          state.index = approxIdx;
-          if (state.onSentence) state.onSentence(state.index, state.sentences.length);
-          notify('playing');
-        }
-      };
-      audio.onended = () => {
-        state.isReading = false;
-        notify('finished');
-        const cb = state.onComplete;
-        state.onComplete = null;
-        if (typeof cb === 'function') cb();
-      };
-      audio.onerror = () => {
-
-        stopHTMLAudio();
-        speakCurrentSentence();
-      };
-      audio.play().then(() => notify('playing')).catch(() => {
-        stopHTMLAudio();
-        speakCurrentSentence();
-      });
+      state.loadingFallback = true;
+      notify('loading');
+      Promise.resolve()
+        .then(() => state.missingVoiceFallback(state.text, lang))
+        .catch(() => '')
+        .then((url) => {
+          if (myRequest !== state.requestId || !state.isReading) return;
+          state.loadingFallback = false;
+          // No service reachable: a wrong-language voice still beats silence.
+          if (url) playUrl(url, !state.isPaused); else if (!state.isPaused) speakCurrentSentence();
+        });
       return state.sentences;
     }
 
@@ -354,7 +382,7 @@
   }
 
   function jumpToSentence(idx) {
-    if (!state.sentences.length) return;
+    if (!state.sentences.length || state.loadingFallback) return;
     const clamped = Math.max(0, Math.min(idx, state.sentences.length - 1));
     clearTimer();
     state.index = clamped;
@@ -541,6 +569,7 @@
 
   window.ArtifactAudio = {
     getVoicesForLang,
+    setMissingVoiceFallback: (fn) => { state.missingVoiceFallback = fn; },
     speak,
     stop,
     pause,

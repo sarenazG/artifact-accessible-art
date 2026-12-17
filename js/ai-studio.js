@@ -55,9 +55,10 @@
     return URL.createObjectURL(new Blob([bytes], { type: mime }));
   }
 
-  async function synthesizeStudioSpeech(text, lang = 'en') {
+  // force: used when the device has no voice for the language, even if studio voice is switched off.
+  async function synthesizeStudioSpeech(text, lang = 'en', force = false) {
     const s = getSettings();
-    if (!s.studioVoiceEnabled) return '';
+    if (!s.studioVoiceEnabled && !force) return '';
     const cacheKey = `${lang}:${s.studioVoiceName}:${text}`;
     if (ttsBlobCache.has(cacheKey)) return ttsBlobCache.get(cacheKey);
 

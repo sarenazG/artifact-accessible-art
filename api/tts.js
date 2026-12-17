@@ -24,7 +24,8 @@ export default async function handler(req, res) {
     const hit = getCached(cacheKey);
     if (hit) return res.status(200).json(hit);
 
-    const rl = checkRateLimit(req, 'tts', 10);
+    // Also the fallback narrator for visitors whose device has no voice in the page language.
+    const rl = checkRateLimit(req, 'tts', 40);
     if (!rl.allowed) {
       return res.status(429).json({ error: 'Hourly TTS limit reached; falling back to browser voice.' });
     }
