@@ -256,11 +256,51 @@ Provide 4 colors and 4 accurate spatial hotspots (x,y percentages 10..90). Be vi
     }
   }
 
+  // Returns the transcript ('' when nothing was said), or null when no transcription service is reachable.
+  async function transcribeAudio(base64Data, mimeType, lang = 'en') {
+    const s = getSettings();
+
+    if (window.location.protocol !== 'file:' && !s.geminiApiKey) {
+      try {
+        const res = await fetch('/api/transcribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ audioBase64: base64Data, mimeType, lang })
+        });
+        if (res.ok) return String((await res.json()).text || '');
+      } catch {}
+      return null;
+    }
+
+    if (!s.geminiApiKey) return null;
+    const prompt = lang === 'tr'
+      ? 'Bu ses kaydındaki Türkçe konuşmayı aynen yazıya dök. Sadece söylenenleri döndür; açıklama veya tırnak ekleme. Konuşma yoksa boş döndür.'
+      : 'Transcribe the English speech in this clip exactly. Return only the spoken words, with no explanation or quotes. If there is no speech, return nothing.';
+    try {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': s.geminiApiKey },
+        body: JSON.stringify({
+          model: 'gemini-3.5-flash-lite',
+          input: [
+            { type: 'text', text: prompt },
+            { type: 'audio', data: base64Data, mime_type: mimeType }
+          ]
+        })
+      });
+      if (!res.ok) return null;
+      return extractTextFromInteraction(await res.json()).trim();
+    } catch {
+      return null;
+    }
+  }
+
   window.ArtifactAI = {
     getSettings,
     saveSettings,
     synthesizeStudioSpeech,
     analyzeUploadedWithGemini,
-    askLiveDocent
+    askLiveDocent,
+    transcribeAudio
   };
 })();

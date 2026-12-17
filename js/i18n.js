@@ -230,6 +230,9 @@
       feedbackThanks: 'Thank you! Your feedback was recorded for the study.',
       voiceCmdListening: 'Voice commands active. Say: "Next", "Play", "Pause", "Story", "Reveal", "Back".',
       voiceCmdHeard: 'Heard command: "{cmd}"',
+      voiceCmdDenied: 'Microphone access was blocked. Allow the microphone in your browser address bar, then try again.',
+      voiceCmdNoMic: 'No microphone found. Connect a microphone and try again.',
+      voiceCmdFailed: 'Voice commands could not start: speech recognition service is unavailable. Add a Gemini key in Studio Voice & AI settings, or try Chrome or Edge.',
       layerNames: {
         traditional: 'Traditional audio description',
         observation: 'Detailed visual observation',
@@ -480,6 +483,9 @@
       feedbackThanks: 'Teşekkürler! Geri bildirimin araştırma verisine kaydedildi.',
       voiceCmdListening: 'Sesli komutlar aktif. Şunları söyleyebilirsin: "Sonraki", "Dinle", "Duraklat", "Hikaye", "Göster", "Geri".',
       voiceCmdHeard: 'Algılanan komut: "{cmd}"',
+      voiceCmdDenied: 'Mikrofon izni engellendi. Tarayıcının adres çubuğundan mikrofona izin verip tekrar dene.',
+      voiceCmdNoMic: 'Mikrofon bulunamadı. Bir mikrofon bağlayıp tekrar dene.',
+      voiceCmdFailed: 'Sesli komutlar başlatılamadı: ses tanıma servisine ulaşılamıyor. Stüdyo Ses & AI ayarlarından Gemini anahtarı ekle ya da Chrome veya Edge ile dene.',
       layerNames: {
         traditional: 'Geleneksel sesli betimleme',
         observation: 'Ayrıntılı görsel gözlem',

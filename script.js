@@ -32,6 +32,7 @@
   let lastTriggerCardId = null;
   let pendingUploadDataUrl = '';
   let pendingUploadMime = 'image/jpeg';
+  let curatorImageDataUrl = '';
 
   let zoomScale = 1;
   let zoomX = 0;
@@ -1674,15 +1675,116 @@
   const PLAY_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M7 4l13 8-13 8z"/></svg>';
   const PAUSE_SVG = '<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>';
 
-  function attachOneShotMic(buttonEl, onTranscript, idleLabelFn) {
+  // Errors that will not fix themselves by restarting the recognizer.
+  const VOICE_CMD_FATAL = { 'not-allowed': 'voiceCmdDenied', 'service-not-allowed': 'voiceCmdDenied', 'audio-capture': 'voiceCmdNoMic', 'network': 'voiceCmdFailed', 'language-not-supported': 'voiceCmdFailed' };
+
+  // Native errors meaning "this browser has no speech service" (Brave reports 'network'): switch to Gemini transcription.
+  const VOICE_CMD_CLOUD_FALLBACK = ['network', 'service-not-allowed', 'language-not-supported'];
+  let useCloudVoice = !SpeechRec;
+  let cloudVoice = null;
+
+  function canCloudVoice() {
+    return Boolean(window.MediaRecorder && navigator.mediaDevices?.getUserMedia)
+      && (window.location.protocol !== 'file:' || Boolean(AI.getSettings().geminiApiKey));
+  }
+
+  function micErrorKey(e) {
+    return e && e.name === 'NotFoundError' ? 'voiceCmdNoMic' : 'voiceCmdDenied';
+  }
+
+  // Gemini reliably accepts WAV, while MediaRecorder gives webm/ogg: decode and re-encode as 16 kHz mono WAV.
+  async function blobToWavBase64(blob) {
+    const decodeCtx = new (window.AudioContext || window.webkitAudioContext)();
+    let decoded;
+    try { decoded = await decodeCtx.decodeAudioData(await blob.arrayBuffer()); } finally { decodeCtx.close(); }
+    const rate = 16000;
+    const off = new OfflineAudioContext(1, Math.max(1, Math.ceil(decoded.duration * rate)), rate);
+    const src = off.createBufferSource();
+    src.buffer = decoded;
+    src.connect(off.destination);
+    src.start();
+    const pcm = (await off.startRendering()).getChannelData(0);
+    const view = new DataView(new ArrayBuffer(44 + pcm.length * 2));
+    const writeStr = (o, str) => { for (let i = 0; i < str.length; i++) view.setUint8(o + i, str.charCodeAt(i)); };
+    writeStr(0, 'RIFF'); view.setUint32(4, 36 + pcm.length * 2, true); writeStr(8, 'WAVE');
+    writeStr(12, 'fmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+    view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true); view.setUint16(32, 2, true); view.setUint16(34, 16, true);
+    writeStr(36, 'data'); view.setUint32(40, pcm.length * 2, true);
+    for (let i = 0; i < pcm.length; i++) view.setInt16(44 + i * 2, Math.max(-1, Math.min(1, pcm[i])) * 0x7fff, true);
+    const bytes = new Uint8Array(view.buffer);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+
+  // Returns the transcript ('' if nothing was said) or null when no transcription service is reachable.
+  async function transcribeClip(blob) {
+    return AI.transcribeAudio(await blobToWavBase64(blob), 'audio/wav', I18n.getLang());
+  }
+
+  // Simple level-based voice detection: records each utterance on the mic stream and hands it to onClip.
+  // Returns stop(), which also releases the microphone. A clip cut short by stop() is dropped.
+  function detectUtterances(stream, { onClip, onStart, silenceMs = 700, maxMs = 4000, isBusy = () => false }) {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    let recorder = null;
+    let startedAt = 0;
+    let lastLoud = 0;
+    let noise = 0.01;
+    let stopped = false;
+
+    const timer = setInterval(() => {
+      analyser.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      const rms = Math.sqrt(sum / buf.length);
+      const loud = rms > Math.max(0.02, noise * 3);
+      const now = Date.now();
+      if (loud) lastLoud = now;
+      else if (!recorder) noise = noise * 0.95 + rms * 0.05;
+
+      if (!recorder && loud && !isBusy()) {
+        const rec = new MediaRecorder(stream);
+        const chunks = [];
+        rec.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+        rec.onstop = () => {
+          recorder = null;
+          const spokenMs = lastLoud - startedAt;
+          // Under 300 ms is a click or bump, not speech.
+          if (!stopped && spokenMs >= 300 && chunks.length) onClip(new Blob(chunks, { type: rec.mimeType }), spokenMs);
+        };
+        rec.start();
+        recorder = rec;
+        startedAt = now;
+        if (onStart) onStart();
+      } else if (recorder && recorder.state === 'recording' && (now - lastLoud > silenceMs || now - startedAt > maxMs)) {
+        recorder.stop();
+      }
+    }, 50);
+
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+      if (recorder && recorder.state === 'recording') recorder.stop();
+      stream.getTracks().forEach(t => t.stop());
+      ctx.close();
+    };
+  }
+
+  function attachOneShotMic(buttonEl, onTranscript, idleLabelFn, { silenceMs = 1000, maxMs = 8000 } = {}) {
     if (!buttonEl) return;
-    if (!SpeechRec) {
+    if (!SpeechRec && !canCloudVoice()) {
       buttonEl.hidden = true;
       return;
     }
 
     let rec = null;
     let active = false;
+    let stopCloud = null;
+    let run = 0;
 
     const resetBtn = () => {
       active = false;
@@ -1693,26 +1795,79 @@
       }
     };
 
+    const showListening = () => {
+      active = true;
+      buttonEl.classList.add('recording');
+      if (idleLabelFn) buttonEl.textContent = I18n.t('listeningMic');
+    };
+
+    const startCloud = async () => {
+      const myRun = ++run;
+      showListening();
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      } catch (e) {
+        announce(I18n.t(micErrorKey(e)));
+        if (myRun === run) resetBtn();
+        return;
+      }
+      if (myRun !== run || !active) { stream.getTracks().forEach(t => t.stop()); return; }
+
+      // Give up if nobody starts speaking within 8 s.
+      const noSpeech = setTimeout(() => {
+        if (myRun !== run || !stopCloud) return;
+        stopCloud(); stopCloud = null;
+        resetBtn();
+      }, 8000);
+
+      stopCloud = detectUtterances(stream, {
+        silenceMs,
+        maxMs,
+        onStart: () => clearTimeout(noSpeech),
+        onClip: async (blob) => {
+          if (stopCloud) { stopCloud(); stopCloud = null; }
+          try {
+            const text = await transcribeClip(blob);
+            if (myRun !== run || !active) return;
+            if (text === null) announce(I18n.t('voiceCmdFailed'));
+            else if (text) onTranscript(text);
+          } catch (e) {
+            console.warn('Cloud dictation failed:', e);
+          }
+          if (myRun === run) resetBtn();
+        }
+      });
+    };
+
     buttonEl.addEventListener('click', () => {
-      if (active && rec) {
-        try { rec.stop(); } catch {}
+      if (active) {
+        run++;
+        if (stopCloud) { stopCloud(); stopCloud = null; }
+        if (rec) { try { rec.stop(); } catch {} }
         resetBtn();
         return;
       }
+      if (useCloudVoice) { if (canCloudVoice()) startCloud(); return; }
       try {
         rec = new SpeechRec();
         rec.lang = I18n.getLang() === 'tr' ? 'tr-TR' : 'en-US';
         rec.interimResults = false;
-        active = true;
-        buttonEl.classList.add('recording');
-        if (idleLabelFn) buttonEl.textContent = I18n.t('listeningMic');
+        let switchToCloud = false;
+        showListening();
 
         rec.onresult = (ev) => {
           const spoken = ev.results?.[0]?.[0]?.transcript || '';
           if (spoken) onTranscript(spoken);
         };
-        rec.onerror = () => resetBtn();
-        rec.onend = () => resetBtn();
+        rec.onerror = (ev) => {
+          if (VOICE_CMD_CLOUD_FALLBACK.includes(ev.error) && canCloudVoice()) switchToCloud = true;
+          else resetBtn();
+        };
+        rec.onend = () => {
+          rec = null;
+          if (switchToCloud && active) { useCloudVoice = true; startCloud(); } else resetBtn();
+        };
         rec.start();
       } catch {
         resetBtn();
@@ -1720,42 +1875,97 @@
     });
   }
 
-  function toggleVoiceCommands() {
-    if (!SpeechRec) return;
-    if (isVoiceCmdOn) {
-      isVoiceCmdOn = false;
-      if (voiceCmdRec) { try { voiceCmdRec.stop(); } catch {} voiceCmdRec = null; }
-      $('voiceCmdBar').hidden = true;
-      $('voiceCmdToggle').setAttribute('aria-pressed', 'false');
+  // Hands-free command loop without the Web Speech API: each detected utterance goes to Gemini.
+  async function startCloudVoiceCommands() {
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch (e) {
+      stopVoiceCommands(micErrorKey(e));
       return;
     }
+    if (!isVoiceCmdOn) { stream.getTracks().forEach(t => t.stop()); return; }
+
+    let busy = false;
+    const session = {};
+    session.stop = detectUtterances(stream, {
+      isBusy: () => busy,
+      onClip: async (blob) => {
+        busy = true;
+        try {
+          const text = await transcribeClip(blob);
+          if (cloudVoice !== session) return;
+          if (text === null) { stopVoiceCommands('voiceCmdFailed'); return; }
+          const cmd = text.toLocaleLowerCase(I18n.getLang() === 'tr' ? 'tr-TR' : 'en-US').trim();
+          if (cmd) executeVoiceCommand(cmd);
+        } catch (e) {
+          console.warn('Cloud voice command failed:', e);
+        } finally {
+          busy = false;
+        }
+      }
+    });
+    cloudVoice = session;
+  }
+
+  function stopVoiceCommands(errorKey) {
+    isVoiceCmdOn = false;
+    const rec = voiceCmdRec;
+    voiceCmdRec = null;
+    if (rec) { try { rec.abort(); } catch {} }
+    if (cloudVoice) { cloudVoice.stop(); cloudVoice = null; }
+    $('voiceCmdToggle').setAttribute('aria-pressed', 'false');
+    if (errorKey) {
+      $('voiceCmdText').textContent = I18n.t(errorKey);
+      $('voiceCmdBar').hidden = false;
+      announce(I18n.t(errorKey));
+    } else {
+      $('voiceCmdBar').hidden = true;
+    }
+  }
+
+  function toggleVoiceCommands() {
+    if (isVoiceCmdOn) { stopVoiceCommands(); return; }
+    if (useCloudVoice && !canCloudVoice()) { stopVoiceCommands('voiceCmdFailed'); return; }
 
     isVoiceCmdOn = true;
     $('voiceCmdBar').hidden = false;
     $('voiceCmdText').textContent = I18n.t('voiceCmdListening');
     $('voiceCmdToggle').setAttribute('aria-pressed', 'true');
 
+    if (useCloudVoice) { startCloudVoiceCommands(); return; }
+
     const startLoop = () => {
       if (!isVoiceCmdOn) return;
+      const lang = I18n.getLang() === 'tr' ? 'tr-TR' : 'en-US';
+      const rec = new SpeechRec();
+      let fatalKey = '';
+      let switchToCloud = false;
+      voiceCmdRec = rec;
+      rec.lang = lang;
+      rec.interimResults = false;
+      rec.onresult = (ev) => {
+        const cmd = (ev.results?.[0]?.[0]?.transcript || '').toLocaleLowerCase(lang).trim();
+        if (cmd) executeVoiceCommand(cmd);
+      };
+      rec.onerror = (ev) => {
+        if (VOICE_CMD_CLOUD_FALLBACK.includes(ev.error) && canCloudVoice()) switchToCloud = true;
+        else fatalKey = VOICE_CMD_FATAL[ev.error] || '';
+      };
+      // Restart only from onend (it always follows onerror), and only for the current recognizer.
+      rec.onend = () => {
+        if (rec !== voiceCmdRec || !isVoiceCmdOn) return;
+        if (switchToCloud) {
+          useCloudVoice = true;
+          voiceCmdRec = null;
+          startCloudVoiceCommands();
+        } else if (fatalKey) stopVoiceCommands(fatalKey);
+        else setTimeout(startLoop, 300);
+      };
       try {
-        voiceCmdRec = new SpeechRec();
-        voiceCmdRec.lang = I18n.getLang() === 'tr' ? 'tr-TR' : 'en-US';
-        voiceCmdRec.interimResults = false;
-        voiceCmdRec.onresult = (ev) => {
-          const cmd = (ev.results?.[0]?.[0]?.transcript || '').toLowerCase().trim();
-          if (cmd) executeVoiceCommand(cmd);
-        };
-        voiceCmdRec.onerror = () => {
-          if (isVoiceCmdOn) setTimeout(startLoop, 800);
-        };
-        voiceCmdRec.onend = () => {
-          if (isVoiceCmdOn) setTimeout(startLoop, 300);
-        };
-        voiceCmdRec.start();
+        rec.start();
       } catch {
-        isVoiceCmdOn = false;
-        $('voiceCmdBar').hidden = true;
-        $('voiceCmdToggle').setAttribute('aria-pressed', 'false');
+        stopVoiceCommands('voiceCmdFailed');
       }
     };
     startLoop();
@@ -1884,8 +2094,8 @@
       medium: $('curMedium').value.trim(),
       accent: $('curAccent').value || '#6a8ea1',
       description: $('curDesc').value.trim(),
-      image: $('curImage').value.trim() || 'assets/images/starry-night.jpg',
-      thumb: $('curImage').value.trim() || 'assets/images/thumbs/starry-night.jpg',
+      image: $('curImage').value.trim() || curatorImageDataUrl || 'assets/images/starry-night.jpg',
+      thumb: $('curImage').value.trim() || curatorImageDataUrl || 'assets/images/thumbs/starry-night.jpg',
       soundscape: 'warm-interior',
       themes: ['custom'],
       colors: [],
@@ -2020,9 +2230,9 @@
       e.currentTarget.setAttribute('aria-expanded', String(willOpen));
     });
 
-    if (!SpeechRec) $('voiceCmdToggle').hidden = true;
+    if (!SpeechRec && !canCloudVoice()) $('voiceCmdToggle').hidden = true;
     $('voiceCmdToggle').addEventListener('click', toggleVoiceCommands);
-    $('voiceCmdStop').addEventListener('click', toggleVoiceCommands);
+    $('voiceCmdStop').addEventListener('click', () => stopVoiceCommands());
 
     $('readIntroBtn').addEventListener('click', () => {
       const st = Audio.getState();
@@ -2380,7 +2590,7 @@
     attachOneShotMic($('voiceDictateBtn'), (spoken) => {
       const box = $('visitorThought');
       box.value = box.value ? `${box.value} ${spoken}` : spoken;
-    }, () => I18n.t('speakThought'));
+    }, () => I18n.t('speakThought'), { silenceMs: 1500, maxMs: 20000 });
     $('downloadJournalBtn').addEventListener('click', () => Store.exportMuseumJournal(artworks));
 
     $('zoomInBtn').addEventListener('click', () => { zoomScale = Math.min(4, zoomScale + 0.4); applyZoomTransform(); });
@@ -2419,6 +2629,21 @@
       await deferredInstallPrompt.userChoice;
       deferredInstallPrompt = null;
       $('installPwaBtn').hidden = true;
+    });
+
+    $('curImageFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      try {
+        const { dataUrl } = await compressImageFile(file);
+        curatorImageDataUrl = dataUrl;
+        $('curImage').value = ''; // an uploaded file replaces any typed path
+        $('curImagePreview').src = dataUrl;
+        $('curImagePreview').hidden = false;
+        $('curatorStatus').textContent = '';
+      } catch {
+        $('curatorStatus').textContent = I18n.getLang() === 'tr' ? 'Görsel dosyası okunamadı.' : 'Could not read image file.';
+      }
     });
 
     $('curatorForm').addEventListener('submit', (e) => {

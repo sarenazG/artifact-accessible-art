@@ -2951,7 +2951,8 @@ footer p {
   background: var(--paper-alt);
 }
 
-#uploadPreviewImg {
+#uploadPreviewImg,
+#curImagePreview {
   max-width: 100%;
   max-height: 240px;
   object-fit: contain;
