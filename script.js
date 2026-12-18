@@ -29,6 +29,7 @@
   let isSonifyOn = false;
   let lastTouchedHotspotId = null;
   let selectedMood = '';
+  let activeListenBtn = null;
   let lastTriggerCardId = null;
   let pendingUploadDataUrl = '';
   let pendingUploadMime = 'image/jpeg';
@@ -1573,6 +1574,18 @@
     speakWithPlayer(answer, I18n.t('docentEyebrow'));
   }
 
+  function resetListenBtn() {
+    if (!activeListenBtn) return;
+    activeListenBtn.textContent = I18n.t('listenReflection');
+    activeListenBtn.classList.remove('active');
+    activeListenBtn = null;
+  }
+
+  function setReflectionStatus(msg) {
+    const el = $('reflectionStatus');
+    if (el) el.textContent = msg;
+  }
+
   function renderMoodChips() {
     const wrap = $('moodChips');
     if (!wrap) return;
@@ -1594,6 +1607,8 @@
 
   async function renderReflections() {
     if (!currentArtwork) return;
+    setReflectionStatus('');
+    activeListenBtn = null;
     const list = $('reflectionList');
     const artId = currentArtwork.id;
     let items = await Store.fetchReflections(artId);
@@ -1641,9 +1656,19 @@
       listenBtn.className = 'listen-reflection-btn';
       listenBtn.textContent = I18n.t('listenReflection');
       listenBtn.addEventListener('click', () => {
+        // The audio player sits far above the wall, so the button itself shows play/stop state.
+        if (activeListenBtn === listenBtn) {
+          Audio.stop();
+          resetListenBtn();
+          return;
+        }
+        resetListenBtn();
+        activeListenBtn = listenBtn;
+        listenBtn.textContent = I18n.t('stop');
+        listenBtn.classList.add('active');
         currentLayer = null;
         const prefix = isTr ? `${item.name || 'Bir ziyaretçi'} paylaştı: ` : `${item.name || 'A visitor'} shared: `;
-        speakWithPlayer(prefix + item.text, I18n.t('reflectionEyebrow'));
+        speakWithPlayer(prefix + item.text, I18n.t('reflectionEyebrow'), '', resetListenBtn);
       });
       actions.appendChild(listenBtn);
 
@@ -1786,8 +1811,9 @@
     };
   }
 
-  function attachOneShotMic(buttonEl, onTranscript, idleLabelFn, { silenceMs = 1000, maxMs = 8000 } = {}) {
+  function attachOneShotMic(buttonEl, onTranscript, idleLabelFn, { silenceMs = 1000, maxMs = 8000, onMessage = null } = {}) {
     if (!buttonEl) return;
+    const say = (msg) => { announce(msg); if (onMessage) onMessage(msg); };
     if (!SpeechRec && !canCloudVoice()) {
       buttonEl.hidden = true;
       return;
@@ -1820,7 +1846,7 @@
       try {
         stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       } catch (e) {
-        announce(I18n.t(micErrorKey(e)));
+        say(I18n.t(micErrorKey(e)));
         if (myRun === run) resetBtn();
         return;
       }
@@ -1830,6 +1856,7 @@
       const noSpeech = setTimeout(() => {
         if (myRun !== run || !stopCloud) return;
         stopCloud(); stopCloud = null;
+        say(I18n.t('noSpeechHeard'));
         resetBtn();
       }, 8000);
 
@@ -1842,10 +1869,12 @@
           try {
             const text = await transcribeClip(blob);
             if (myRun !== run || !active) return;
-            if (text === null) announce(I18n.t('voiceCmdFailed'));
+            if (text === null) say(I18n.t('voiceCmdFailed'));
             else if (text) onTranscript(text);
+            else say(I18n.t('noSpeechHeard'));
           } catch (e) {
             console.warn('Cloud dictation failed:', e);
+            say(I18n.t('voiceCmdFailed'));
           }
           if (myRun === run) resetBtn();
         }
@@ -1860,7 +1889,11 @@
         resetBtn();
         return;
       }
-      if (useCloudVoice) { if (canCloudVoice()) startCloud(); return; }
+      if (onMessage) onMessage('');
+      if (useCloudVoice) {
+        if (canCloudVoice()) startCloud(); else say(I18n.t('voiceCmdFailed'));
+        return;
+      }
       try {
         rec = new SpeechRec();
         rec.lang = I18n.getLang() === 'tr' ? 'tr-TR' : 'en-US';
@@ -1873,8 +1906,11 @@
           if (spoken) onTranscript(spoken);
         };
         rec.onerror = (ev) => {
-          if (VOICE_CMD_CLOUD_FALLBACK.includes(ev.error) && canCloudVoice()) switchToCloud = true;
-          else resetBtn();
+          if (VOICE_CMD_CLOUD_FALLBACK.includes(ev.error) && canCloudVoice()) { switchToCloud = true; return; }
+          // 'aborted' is the user's own stop: no message.
+          const key = ev.error === 'no-speech' ? 'noSpeechHeard' : VOICE_CMD_FATAL[ev.error];
+          if (key) say(I18n.t(key));
+          resetBtn();
         };
         rec.onend = () => {
           rec = null;
@@ -1882,6 +1918,7 @@
         };
         rec.start();
       } catch {
+        say(I18n.t('voiceCmdFailed'));
         resetBtn();
       }
     });
@@ -2597,13 +2634,19 @@
       $('visitorThought').value = '';
       selectedMood = '';
       renderMoodChips();
-      renderReflections();
+      await renderReflections();
+      setReflectionStatus(I18n.t('reflectionAdded'));
+      $('reflectionList').firstElementChild?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     });
     attachOneShotMic($('voiceDictateBtn'), (spoken) => {
       const box = $('visitorThought');
       box.value = box.value ? `${box.value} ${spoken}` : spoken;
-    }, () => I18n.t('speakThought'), { silenceMs: 1500, maxMs: 20000 });
-    $('downloadJournalBtn').addEventListener('click', () => Store.exportMuseumJournal(artworks));
+      box.focus();
+    }, () => I18n.t('speakThought'), { silenceMs: 1500, maxMs: 20000, onMessage: setReflectionStatus });
+    $('downloadJournalBtn').addEventListener('click', () => {
+      Store.exportMuseumJournal(artworks);
+      setReflectionStatus(I18n.t('journalDownloaded'));
+    });
 
     $('zoomInBtn').addEventListener('click', () => { zoomScale = Math.min(4, zoomScale + 0.4); applyZoomTransform(); });
     $('zoomOutBtn').addEventListener('click', () => { zoomScale = Math.max(1, zoomScale - 0.4); if (zoomScale === 1) { zoomX = 0; zoomY = 0; } applyZoomTransform(); });
