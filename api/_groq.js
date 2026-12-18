@@ -79,7 +79,8 @@ function langCode(name) {
 }
 
 // Whisper often hallucinates these on silence or breath noise (subtitle credits from its training data).
-const HALLUCINATIONS = /^(altyaz[ıi]\s*m\.?k\.?|abone olmay[ıi] unutmay[ıi]n\.?|thanks for watching!?|\.+)$/i;
+// Matched only when they are the whole transcript, so a real sentence containing them is kept.
+const HALLUCINATIONS = /^(altyaz[ıi]\s*m\.?k\.?|abone olmay[ıi] unutmay[ıi]n\.?|izledi[ğg]iniz i[çc]in te[şs]ekk[üu]rler\.?|thank you\.?|thanks for watching!?|you\.?|\.+)$/i;
 
 // lang: the page language, used when the clip's language is not Turkish or English.
 // hint: words likely to be spoken (artwork title, artist), passed to Whisper as vocabulary.
@@ -104,7 +105,8 @@ export async function groqTranscribe(audioBase64, mimeType, lang, hint = '') {
   if (hit && !['tr', 'en'].includes(langCode(hit.value.language))) hit = (await run(lang === 'tr' ? 'tr' : 'en')) || hit;
   if (!hit) return null;
   const text = String(hit.value.text || '').trim();
-  return HALLUCINATIONS.test(text) ? '' : text;
+  // Turkish lower-casing turns "İ" into "i", which the regex's /i flag alone does not match.
+  return HALLUCINATIONS.test(text.toLocaleLowerCase('tr')) ? '' : text;
 }
 
 // Orpheus takes at most 200 characters per request: split on sentence, then word boundaries.
