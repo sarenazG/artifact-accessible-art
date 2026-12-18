@@ -1,5 +1,5 @@
 import { checkRateLimit } from './_guard.js';
-import { groqTranscribe, hasGroq } from './_groq.js';
+import { groqLastError, groqTranscribe, hasGroq } from './_groq.js';
 
 // 16 kHz mono 16-bit WAV is 32 KB/s; base64 adds a third. Dictation clips are capped at 20 s (~850 KB).
 const MAX_BASE64_LENGTH = 1200 * 1024;
@@ -34,9 +34,10 @@ export default async function handler(req, res) {
     // Whisper (Groq) first: a dedicated speech model, more accurate than a general LLM, and it keeps the Gemini quota free.
     if (hasGroq()) {
       const text = await groqTranscribe(audioBase64, mimeType, lang, vocab);
-      if (text !== null) return res.status(200).json({ text: text.slice(0, 2000) });
+      if (text !== null) return res.status(200).json({ text: text.slice(0, 2000), provider: 'groq' });
     }
-    if (!apiKey) return res.status(502).json({ error: 'Groq transcription failed' });
+    const groqError = hasGroq() ? groqLastError() : 'no GROQ_API_KEY_* set';
+    if (!apiKey) return res.status(502).json({ error: 'Groq transcription failed', groqError });
 
     const prompt = `Transcribe the speech in this clip exactly, word for word, in the language it is spoken (Turkish or English). Do not translate, summarize or correct it. Return only the spoken words, with no explanation or quotes. If there is no speech, return nothing.${vocab ? ` Names that may be mentioned: ${vocab}.` : ''}`;
 
@@ -52,7 +53,7 @@ export default async function handler(req, res) {
       })
     });
 
-    if (!resp.ok) return res.status(502).json({ error: await resp.text() });
+    if (!resp.ok) return res.status(502).json({ error: await resp.text(), groqError });
     const data = await resp.json();
     let text = data.output_text || '';
     if (!text) {
@@ -64,7 +65,7 @@ export default async function handler(req, res) {
         }
       }
     }
-    return res.status(200).json({ text: text.trim().slice(0, 2000) });
+    return res.status(200).json({ text: text.trim().slice(0, 2000), provider: 'gemini', groqError });
   } catch (e) {
     return res.status(500).json({ error: String(e.message || e) });
   }

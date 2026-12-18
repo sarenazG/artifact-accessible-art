@@ -1,6 +1,6 @@
 
 import { checkRateLimit, getCached, setCached } from './_guard.js';
-import { groqChat, hasGroq } from './_groq.js';
+import { groqChat, groqLastError, hasGroq } from './_groq.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -31,6 +31,8 @@ export default async function handler(req, res) {
     const input = `Artwork notes: ${artwork.description || ''} ${artwork.transcripts?.context || ''} ${artwork.transcripts?.technique || ''}\nVisitor question: ${question}`;
     // Groq first: the Gemini quota is kept for Turkish narration, which only Gemini can voice.
     let answer = hasGroq() ? (await groqChat(sys, input)) || '' : '';
+    const provider = answer ? 'groq' : 'gemini';
+    const groqError = answer ? '' : groqLastError();
     let geminiError = '';
 
     if (!answer.trim() && apiKey) {
@@ -58,9 +60,9 @@ export default async function handler(req, res) {
 
 
     const finalAns = answer.trim();
-    if (!finalAns) return res.status(502).json({ error: geminiError || 'No answer from Gemini or Groq' });
+    if (!finalAns) return res.status(502).json({ error: geminiError || 'No answer from Gemini or Groq', groqError });
     setCached(cacheKey, finalAns);
-    return res.status(200).json({ answer: finalAns });
+    return res.status(200).json({ answer: finalAns, provider, groqError });
   } catch (e) {
     return res.status(500).json({ error: String(e.message || e) });
   }

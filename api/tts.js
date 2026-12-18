@@ -1,6 +1,6 @@
 
 import { checkRateLimit, getCached, setCached } from './_guard.js';
-import { groqSpeech, hasGroq } from './_groq.js';
+import { groqLastError, groqSpeech, hasGroq } from './_groq.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
@@ -76,13 +76,18 @@ export default async function handler(req, res) {
     }
 
     // Groq only has English voices; Turkish falls back to the browser voice on the client.
-    if (!payload && lang !== 'tr' && hasGroq()) payload = await groqSpeech(trimmed);
+    let provider = payload ? 'gemini' : '';
+    if (!payload && lang !== 'tr' && hasGroq()) {
+      payload = await groqSpeech(trimmed);
+      if (payload) provider = 'groq';
+    }
 
     if (!payload) {
-      return res.status(502).json({ error: geminiError || 'No TTS service returned audio' });
+      const groqError = lang === 'tr' ? 'Groq has no Turkish voice' : groqLastError();
+      return res.status(502).json({ error: geminiError || 'No TTS service returned audio', groqError });
     }
     setCached(cacheKey, payload);
-    return res.status(200).json(payload);
+    return res.status(200).json({ ...payload, provider });
   } catch (e) {
     return res.status(500).json({ error: String(e.message || e) });
   }

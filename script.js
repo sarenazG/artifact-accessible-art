@@ -1215,6 +1215,7 @@
     $('artworkTitle').textContent = art.title;
     $('artworkArtist').textContent = `${art.artist}, ${art.year}`;
     $('artworkLocation').textContent = art.location;
+    $('artworkRights').textContent = rightsLine(raw);
     $('artworkDescription').textContent = art.description;
     $('detailNumber').textContent = `${String(idx + 1).padStart(2, '0')} / ${String(artworks.length).padStart(2, '0')}`;
     $('visualLabel').textContent = `${art.title.toUpperCase()} — ${art.artist.toUpperCase()}`;
@@ -2278,6 +2279,48 @@
     }
   }
 
+  function rightsLine(raw) {
+    const r = raw.rights || {};
+    return r.status === 'copyrighted'
+      ? I18n.t('rightsCopyrighted', { holder: r.holder })
+      : I18n.t('rightsPublicDomain');
+  }
+
+  function openBrailleSheet() {
+    if (!currentArtwork) return;
+    const raw = currentArtwork;
+    const img = $('artworkImage');
+    const ratio = img && img.naturalWidth ? img.naturalWidth / img.naturalHeight : 1;
+    const html = window.ArtifactTactile.buildSheet({
+      art: I18n.getArt(raw), raw, lang: I18n.getLang(), t: I18n.t, ratio, rightsText: rightsLine(raw)
+    });
+    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+    const win = window.open(url, '_blank');
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    announce(I18n.t(win ? 'brailleOpened' : 'braillePopupBlocked'));
+  }
+
+  function openCreditsModal() {
+    const list = $('creditsList');
+    list.innerHTML = '';
+    artworks.forEach((raw) => {
+      const art = I18n.getArt(raw);
+      const r = raw.rights || {};
+      const li = document.createElement('li');
+      const name = document.createElement('strong');
+      name.textContent = `${art.title}`;
+      li.append(name, ` — ${art.artist}, ${art.year}. `);
+      const status = document.createElement('span');
+      status.className = r.status === 'copyrighted' ? 'credit-cr' : 'credit-pd';
+      status.textContent = r.status === 'copyrighted'
+        ? `${I18n.t('creditsCr', { year: r.protectedUntil })} (${r.holder})`
+        : I18n.t('creditsPd');
+      li.append(status, `. ${art.location}.`);
+      list.appendChild(li);
+    });
+    openModal('creditsModal');
+  }
+
   function openModal(id) {
     const el = $(id);
     if (!el) return;
@@ -2672,6 +2715,8 @@
     $('hotspotsLayer').addEventListener('pointermove', handleHotspotPointerMove);
     $('hotspotsLayer').addEventListener('pointerdown', handleHotspotPointerMove);
     $('openZoomBtn').addEventListener('click', openZoomModal);
+    $('openBrailleBtn').addEventListener('click', openBrailleSheet);
+    $('openCreditsBtn').addEventListener('click', openCreditsModal);
     $('listenPaletteBtn').addEventListener('click', speakPalette);
 
     $('openUploadBtnTop').addEventListener('click', () => openModal('uploadModal'));
@@ -3019,6 +3064,8 @@
         playAllFourLayers();
       } else if (k === 'r') {
         $('toggleHotspotsBtn').click();
+      } else if (k === 'b' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        openBrailleSheet();
       } else if (k === 'v') {
         toggleAudioFirstVeil();
       } else if (['1', '2', '3', '4'].includes(e.key)) {

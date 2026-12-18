@@ -1,4 +1,4 @@
-const CACHE_NAME = 'artifact-pwa-v6';
+const CACHE_NAME = 'artifact-pwa-v7';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -16,6 +16,7 @@ const CORE_ASSETS = [
   './js/ai-studio.js',
   './js/qr.js',
   './js/docent.js',
+  './js/tactile.js',
   './assets/icons/icon-192.svg',
   './assets/icons/icon-512.svg'
 ];

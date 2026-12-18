@@ -3352,3 +3352,53 @@ body[data-vision-filter="contour"] .card-art img {
   filter: url(#cvd-contour) contrast(1.4);
   background: #000000;
 }
+
+.rights-line {
+  font-size: calc(13px * var(--font-scale));
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: 6px;
+}
+
+.link-btn {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.credits-panel h4 {
+  margin: 20px 0 8px;
+  font-size: calc(16px * var(--font-scale));
+}
+
+.credits-panel p {
+  line-height: 1.6;
+  margin-bottom: 10px;
+}
+
+.credits-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: grid;
+  gap: 8px;
+  font-size: calc(14px * var(--font-scale));
+  line-height: 1.5;
+}
+
+.credit-pd,
+.credit-cr {
+  font-weight: 700;
+}
+
+.credit-cr {
+  color: var(--ink);
+  background: #F4C21B;
+  padding: 0 4px;
+}

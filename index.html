@@ -353,6 +353,9 @@
             <button type="button" class="visual-tool-btn" id="openZoomBtn">
               <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-5-5M11 8v6M8 11h6"/></svg> <span data-i18n="zoomBtn">Zoom / Inspect</span>
             </button>
+            <button type="button" class="visual-tool-btn" id="openBrailleBtn" aria-keyshortcuts="B">
+              <svg class="ico" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="8" cy="5" r="2"/><circle cx="16" cy="5" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="16" cy="19" r="2"/><circle cx="8" cy="19" r="2"/></svg> <span data-i18n="brailleBtn">Braille &amp; Tactile Sheet (B)</span>
+            </button>
             <select id="visionFilterSelect" class="visual-tool-select" aria-label="Vision accessibility filter">
               <option value="none" data-i18n="visionNormal">Vision: Normal</option>
               <option value="contour" data-i18n="visionContour">High-Contrast Contours</option>
@@ -414,6 +417,7 @@
           <h2 id="artworkTitle" tabindex="-1"></h2>
           <p class="artist-line" id="artworkArtist"></p>
           <p class="location-line" id="artworkLocation"></p>
+          <p class="rights-line" id="artworkRights"></p>
           <div class="artwork-specs" id="artworkSpecs"></div>
           <p class="artwork-description" id="artworkDescription"></p>
 
@@ -565,7 +569,7 @@
             <div id="reflectionList" class="reflection-list" aria-live="polite"></div>
           </div>
 
-          <p class="source-note" data-i18n="sourceNote">Artwork facts and interpretations are supported by established art-historical documentation and museum archives.</p>
+          <p class="source-note"><span data-i18n="sourceNote">Artwork facts and interpretations are supported by established art-historical documentation and museum archives.</span> <button type="button" class="link-btn" id="openCreditsBtn" data-i18n="creditsBtn">Sources &amp; copyright</button></p>
         </div>
       </div>
     </section>
@@ -856,6 +860,24 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="creditsModal" hidden role="dialog" aria-modal="true" aria-labelledby="creditsModalTitle">
+    <div class="modal-panel credits-panel">
+      <div class="modal-head">
+        <h3 id="creditsModalTitle" data-i18n="creditsTitle">Sources &amp; copyright</h3>
+        <button type="button" class="modal-close" data-close-modal="creditsModal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="reflection-sub" data-i18n="creditsIntro"></p>
+        <h4 data-i18n="creditsImagesTitle">Artworks and images</h4>
+        <ul class="credits-list" id="creditsList"></ul>
+        <h4 data-i18n="creditsTactileTitle">Braille &amp; tactile sheets</h4>
+        <p data-i18n="creditsTactileText"></p>
+        <p data-i18n="creditsLibrariesText"></p>
+        <p data-i18n="creditsTakedown"></p>
+      </div>
+    </div>
+  </div>
+
   <div class="intro-notice" id="introNotice" hidden role="alertdialog" aria-modal="true" aria-labelledby="introNoticeTitle" aria-describedby="introNoticeText" tabindex="-1">
     <div class="intro-notice-panel">
       <p class="intro-notice-eyebrow" id="introNoticeTitle" data-i18n="introWelcome">Welcome to ARTIFACT</p>
@@ -874,6 +896,7 @@
   <script src="js/ai-studio.js"></script>
   <script src="js/qr.js"></script>
   <script src="js/docent.js"></script>
+  <script src="js/tactile.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

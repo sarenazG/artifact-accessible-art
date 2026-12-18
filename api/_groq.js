@@ -24,7 +24,15 @@ export const TTS_MODELS = ['canopylabs/orpheus-v1-english'];
 
 // Calls makeInit(key, model) for each model × key until one answers. accept(resp) may reject an
 // OK response (empty answer) to move on. Returns { resp, value } of the first accepted call, or null.
+let lastError = '';
+
+// Why the last Groq call failed, for error responses (Groq error bodies never contain the key).
+export function groqLastError() {
+  return lastError;
+}
+
 async function groqTry(path, models, makeInit, accept = async () => true) {
+  lastError = groqKeys().length ? '' : 'no GROQ_API_KEY_* set';
   for (const model of models) {
     for (const key of groqKeys()) {
       let resp;
@@ -32,15 +40,18 @@ async function groqTry(path, models, makeInit, accept = async () => true) {
         resp = await fetch(`${GROQ_BASE}${path}`, makeInit(key, model));
       } catch (e) {
         console.warn(`Groq ${model} request failed:`, e);
+        lastError = `${model}: ${e.message || e}`;
         continue;
       }
       if (resp.ok) {
         const value = await accept(resp);
         if (value !== undefined && value !== null) return { resp, value, model };
+        lastError = `${model}: empty answer`;
         break; // this model gave an empty answer: try the next model
       }
       const body = await resp.text().catch(() => '');
       console.warn(`Groq ${model} ${resp.status}: ${body.slice(0, 200)}`);
+      lastError = `${model} ${resp.status}: ${body.slice(0, 300)}`;
       if (resp.status === 413) return null; // input too large for any model
       if (resp.status === 400 || resp.status === 404) break; // model unavailable or rejects this request
       // 401/403 (bad key), 429 (quota) or 5xx: next key
