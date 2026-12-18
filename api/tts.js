@@ -2,6 +2,8 @@
 import { checkRateLimit, getCached, setCached } from './_guard.js';
 import { groqLastError, groqSpeech, hasGroq } from './_groq.js';
 
+const GEMINI_TTS_MODELS = ['gemini-3.8-flash-lite-tts', 'gemini-3.8-flash-tts', 'gemini-2.5-flash-preview-tts'];
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -35,12 +37,13 @@ export default async function handler(req, res) {
     let payload = null;
     let geminiError = '';
 
-    if (apiKey) {
+    // Each Gemini TTS model has its own free daily quota, so try them in turn. They all speak Turkish.
+    for (const model of apiKey ? GEMINI_TTS_MODELS : []) {
       const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
-          model: 'gemini-3.8-flash-lite-tts',
+          model,
           input: [{
             type: 'user_input',
             content: [{
@@ -56,23 +59,26 @@ export default async function handler(req, res) {
         })
       });
 
-      if (resp.ok) {
-        const data = await resp.json();
-        let audio = data.output_audio || null;
-        if (!audio) {
-          const steps = data.steps || [];
-          for (let i = steps.length - 1; i >= 0; i--) {
-            if (steps[i].type === 'model_output' && Array.isArray(steps[i].content)) {
-              audio = steps[i].content.find(c => c.type === 'audio' && c.data);
-              if (audio) break;
-            }
+      if (!resp.ok) {
+        geminiError = `${model} ${resp.status}: ${(await resp.text()).slice(0, 300)}`;
+        continue; // quota (429), unknown model (404) or unsupported request (400): next model
+      }
+      const data = await resp.json();
+      let audio = data.output_audio || null;
+      if (!audio) {
+        const steps = data.steps || [];
+        for (let i = steps.length - 1; i >= 0; i--) {
+          if (steps[i].type === 'model_output' && Array.isArray(steps[i].content)) {
+            audio = steps[i].content.find(c => c.type === 'audio' && c.data);
+            if (audio) break;
           }
         }
-        if (audio && audio.data) payload = { audioBase64: audio.data, mimeType: audio.mime_type || 'audio/wav' };
-        else geminiError = 'No audio returned by Gemini TTS';
-      } else {
-        geminiError = await resp.text();
       }
+      if (audio && audio.data) {
+        payload = { audioBase64: audio.data, mimeType: audio.mime_type || 'audio/wav', model };
+        break;
+      }
+      geminiError = `${model}: no audio returned`;
     }
 
     // Groq only has English voices; Turkish falls back to the browser voice on the client.
