@@ -22,8 +22,39 @@
     // Called as fn(text, lang) -> Promise<audio url> when the device has no voice for the language.
     missingVoiceFallback: null,
     requestId: 0,
-    loadingFallback: false
+    loadingFallback: false,
+    clips: false,        // every sentence of the current text has a recording: play those, one per sentence
+    preloaded: null      // the next sentence's recording, already loading
   };
+
+  // Recordings made by scripts/make-narration-audio.cjs, one per sentence, named by recordingKey(sentence).
+  const RECORDINGS_DIR = 'assets/audio/narration';
+  let recorded = {}; // lang -> Set of keys
+  if (typeof fetch === 'function') {
+    fetch(`${RECORDINGS_DIR}/index.json`).then(r => r.json()).then((idx) => {
+      recorded = Object.fromEntries(Object.entries(idx).map(([lang, keys]) => [lang, new Set(keys)]));
+    }).catch(() => {});
+  }
+
+  // FNV-1a over the UTF-16 code units, plus the length: a short, stable file name for a sentence.
+  function recordingKey(text) {
+    let h = 0x811c9dc5;
+    for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193) >>> 0;
+    return `${h.toString(16).padStart(8, '0')}-${text.length}`;
+  }
+
+  function recordingUrl(text, lang) {
+    const key = recordingKey(text);
+    return recorded[lang] && recorded[lang].has(key) ? `${RECORDINGS_DIR}/${lang}/${key}.mp3` : '';
+  }
+
+  // A "sentence" with nothing to say, such as the closing quote left after "…end.'", has no recording.
+  const isSpeakable = (sentence) => /[\p{L}\p{N}]/u.test(sentence);
+
+  function isRecorded(text, lang) {
+    const sentences = splitSentences(text);
+    return sentences.some(isSpeakable) && sentences.every(s => !isSpeakable(s) || recordingUrl(s, lang));
+  }
 
   const ambient = {
     ctx: null,
@@ -203,6 +234,11 @@
       state.onSentence(state.index, state.sentences.length);
     }
 
+    if (state.clips) {
+      playClip(sentence);
+      return;
+    }
+
     if (!synth) {
       notify('unsupported');
       return;
@@ -247,6 +283,42 @@
     };
 
     synth.speak(utterance);
+  }
+
+  // Plays the current sentence's recording, then moves to the next sentence. The recordings keep a short
+  // silence at each end, so they follow each other without the gap the device voice needs.
+  function playClip(sentence) {
+    if (!isSpeakable(sentence)) {
+      state.index++;
+      speakCurrentSentence();
+      return;
+    }
+    const url = recordingUrl(sentence, state.lang);
+    const audio = state.preloaded && state.preloaded.src.endsWith(url) ? state.preloaded : new Audio(url);
+    const next = state.sentences[state.index + 1];
+    state.preloaded = next ? Object.assign(new Audio(recordingUrl(next, state.lang)), { preload: 'auto' }) : null;
+    audio.playbackRate = state.rate;
+    audio.volume = state.voiceVolume;
+    state.activeAudioEl = audio;
+    const myIndex = state.index;
+    const mine = () => state.activeAudioEl === audio && state.isReading && state.index === myIndex;
+
+    audio.onplaying = () => { if (mine() && !state.isPaused) notify('playing'); };
+    audio.onended = () => {
+      if (!mine() || state.isPaused) return;
+      state.activeAudioEl = null;
+      state.index++;
+      speakCurrentSentence();
+    };
+    // Recording missing or unplayable: the device voice reads the rest.
+    const toVoice = () => {
+      if (!mine()) return;
+      state.activeAudioEl = null;
+      state.clips = false;
+      speakCurrentSentence();
+    };
+    audio.onerror = toVoice;
+    audio.play().catch((e) => { if (e && e.name !== 'AbortError') toVoice(); });
   }
 
   function playUrl(audioUrl, autoplay = true) {
@@ -309,6 +381,7 @@
     state.onSentence = onSentence;
     state.onStateChange = onStateChange;
     state.onComplete = onComplete;
+    state.clips = !audioUrl && isRecorded(state.text, lang);
 
     if (!state.sentences.length) {
       notify('finished');
@@ -317,6 +390,13 @@
 
     if (audioUrl) {
       playUrl(audioUrl);
+      return state.sentences;
+    }
+
+    if (state.clips) {
+      state.isReading = true;
+      state.isPaused = false;
+      speakCurrentSentence();
       return state.sentences;
     }
 
@@ -386,6 +466,13 @@
     const clamped = Math.max(0, Math.min(idx, state.sentences.length - 1));
     clearTimer();
     state.index = clamped;
+    if (state.clips) {
+      stopHTMLAudio();
+      state.isReading = true;
+      state.isPaused = false;
+      speakCurrentSentence();
+      return;
+    }
     if (state.activeAudioEl && state.activeAudioEl.duration) {
       state.activeAudioEl.currentTime = (clamped / state.sentences.length) * state.activeAudioEl.duration;
       if (state.isPaused) resume();
@@ -569,6 +656,11 @@
 
   window.ArtifactAudio = {
     getVoicesForLang,
+    splitSentences,
+    recordingKey,
+    recordingUrl,
+    isSpeakable,
+    isRecorded,
     setMissingVoiceFallback: (fn) => { state.missingVoiceFallback = fn; },
     speak,
     stop,

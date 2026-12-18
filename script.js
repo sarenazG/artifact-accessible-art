@@ -23,9 +23,6 @@
   const introAudioSrc = (lang) => `assets/audio/intro-${lang === 'tr' ? 'tr' : 'en'}.mp3`;
   const introAudio = new window.Audio(introAudioSrc(prefs.lang));
   introAudio.preload = 'auto';
-  // Text of each recorded shortcut line, by language, from scripts/make-intro-audio.cjs.
-  let shortcutRecordings = {};
-  fetch('assets/audio/shortcuts.json').then(r => r.json()).then((m) => { shortcutRecordings = m; }).catch(() => {});
 
   let activeTour = null;
   let activeTourStep = 0;
@@ -366,16 +363,15 @@
     const isTr = I18n.getLang() === 'tr';
     const items = I18n.t('shortcuts') || [];
     const lis = [...$('shortcutList').children];
-    // scripts/make-intro-audio.cjs builds the same lines to record them: keep the two in step.
+    // scripts/make-narration-audio.cjs builds the same lines to record them: keep the two in step.
     const lines = [I18n.t('shortcutsTitle') + '.'].concat(items.map(([key, desc, spoken]) =>
       `${spoken || key}: ${desc.replace(/ \/ /g, isTr ? ' veya ' : ' or ')}.`));
-    // A line uses its recording only while the recorded text still matches it.
+    // Recordings are found by their text, so a line whose text changed has none and is spoken instead.
     const lang = isTr ? 'tr' : 'en';
-    const recorded = shortcutRecordings[lang] || [];
-    const clips = lines.map((text, i) => ({
-      text,
-      audio: recorded[i] === text ? Object.assign(new window.Audio(`assets/audio/shortcuts-${lang}-${i}.mp3`), { preload: 'auto' }) : null
-    }));
+    const clips = lines.map((text) => {
+      const url = Audio.recordingUrl(text, lang);
+      return { text, audio: url ? Object.assign(new window.Audio(url), { preload: 'auto' }) : null };
+    });
     const run = playRecorded(clips, (i) => {
       lis.forEach((li, j) => {
         const on = j === i - 1;
@@ -427,7 +423,7 @@
         else if (result === 'ended') finish(false);
       });
     };
-    // A recording made once by scripts/make-intro-audio.cjs: no speech API call on each visit.
+    // A recording made once by scripts/make-narration-audio.cjs: no speech API call on each visit.
     const speechFor = () => {
       const src = introAudioSrc(I18n.getLang());
       return playRecorded([{
@@ -1706,7 +1702,8 @@
       b.classList.toggle('playing-layer', b.dataset.layer === layer);
     });
 
-    if (!audioUrl && AI.getSettings().studioVoiceEnabled) {
+    // A recorded layer plays from its files: no studio voice API call.
+    if (!audioUrl && AI.getSettings().studioVoiceEnabled && !Audio.isRecorded(text, lang)) {
       playerWrap.hidden = false;
       audioStatus.textContent = I18n.t('studioLoading');
       audioUrl = await AI.synthesizeStudioSpeech(text, lang);
