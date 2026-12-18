@@ -19,6 +19,11 @@
   let isSlidePaused = false;
   let prefs = Store.getPrefs();
 
+  // The entry notice's recording starts downloading now, while init loads and renders the collection.
+  const introAudioSrc = (lang) => `assets/audio/intro-${lang === 'tr' ? 'tr' : 'en'}.mp3`;
+  const introAudio = new window.Audio(introAudioSrc(prefs.lang));
+  introAudio.preload = 'auto';
+
   let activeTour = null;
   let activeTourStep = 0;
   let isAutoTourRunning = false;
@@ -377,18 +382,25 @@
     };
     // A recording made once by scripts/make-intro-audio.cjs: no speech API call on each visit.
     const speechFor = () => {
-      const audio = new window.Audio(`assets/audio/intro-${I18n.getLang() === 'tr' ? 'tr' : 'en'}.mp3`);
+      const src = introAudioSrc(I18n.getLang());
+      const audio = introAudio.src.endsWith(src) ? introAudio : new window.Audio(src);
       audio.volume = prefs.voiceVolume !== undefined ? prefs.voiceVolume : 1;
       let fallback = null;
       let settle;
       const done = new Promise((resolve) => { settle = resolve; });
-      audio.onended = () => settle('ended');
       // Recording missing or unplayable: read the notice with a voice instead.
-      audio.onerror = () => {
+      const useVoice = () => {
+        if (fallback) return;
         fallback = speakLines([`${$('introNoticeTitle').textContent}. ${$('introNoticeText').textContent}`]);
         fallback.done.then(settle);
       };
-      audio.play().catch((e) => { if (e && e.name === 'NotAllowedError') settle('blocked'); });
+      audio.onended = () => settle('ended');
+      audio.onerror = useVoice;
+      // A preload that already failed fired its error event before onerror was set: play() rejects then.
+      audio.play().catch((e) => {
+        if (e && e.name === 'NotAllowedError') settle('blocked');
+        else if (e && e.name !== 'AbortError') useVoice();
+      });
       return {
         done,
         cancel: () => { audio.onerror = null; audio.pause(); if (fallback) fallback.cancel(); settle('cancelled'); }
