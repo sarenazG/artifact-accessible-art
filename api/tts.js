@@ -1,18 +1,20 @@
 
 import { checkRateLimit, getCached, setCached } from './_guard.js';
+import { groqSpeech, hasGroq } from './_groq.js';
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
   }
   const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY;
-  if (!apiKey) {
-    return res.status(503).json({ error: 'GEMINI_API_KEY not configured on server' });
+  if (!apiKey && !hasGroq()) {
+    return res.status(503).json({ error: 'No GEMINI_API_KEY or GROQ_API_KEY_* configured on server' });
   }
 
   try {
     const {
       text,
+      lang = 'en',
       voice = 'Kore',
       style = 'warm, calm, unhurried museum curator guiding a visitor'
     } = req.body || {};
@@ -30,48 +32,55 @@ export default async function handler(req, res) {
       return res.status(429).json({ error: 'Hourly TTS limit reached; falling back to browser voice.' });
     }
 
-    const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        model: 'gemini-3.8-flash-lite-tts',
-        input: [{
-          type: 'user_input',
-          content: [{
-            type: 'text',
-            text: trimmed,
-            annotations: [{ type: 'speech_metadata', style }]
-          }]
-        }],
-        response_format: { type: 'audio' },
-        generation_config: {
-          speech_config: [{ voice }]
-        }
-      })
-    });
+    let payload = null;
+    let geminiError = '';
 
-    if (!resp.ok) return res.status(resp.status).json({ error: await resp.text() });
-    const data = await resp.json();
+    if (apiKey) {
+      const resp = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          model: 'gemini-3.8-flash-lite-tts',
+          input: [{
+            type: 'user_input',
+            content: [{
+              type: 'text',
+              text: trimmed,
+              annotations: [{ type: 'speech_metadata', style }]
+            }]
+          }],
+          response_format: { type: 'audio' },
+          generation_config: {
+            speech_config: [{ voice }]
+          }
+        })
+      });
 
-    let audio = data.output_audio || null;
-    if (!audio) {
-      const steps = data.steps || [];
-      for (let i = steps.length - 1; i >= 0; i--) {
-        if (steps[i].type === 'model_output' && Array.isArray(steps[i].content)) {
-          audio = steps[i].content.find(c => c.type === 'audio' && c.data);
-          if (audio) break;
+      if (resp.ok) {
+        const data = await resp.json();
+        let audio = data.output_audio || null;
+        if (!audio) {
+          const steps = data.steps || [];
+          for (let i = steps.length - 1; i >= 0; i--) {
+            if (steps[i].type === 'model_output' && Array.isArray(steps[i].content)) {
+              audio = steps[i].content.find(c => c.type === 'audio' && c.data);
+              if (audio) break;
+            }
+          }
         }
+        if (audio && audio.data) payload = { audioBase64: audio.data, mimeType: audio.mime_type || 'audio/wav' };
+        else geminiError = 'No audio returned by Gemini TTS';
+      } else {
+        geminiError = await resp.text();
       }
     }
 
-    if (!audio || !audio.data) {
-      return res.status(502).json({ error: 'No audio returned by Gemini TTS' });
-    }
+    // Groq only has English voices; Turkish falls back to the browser voice on the client.
+    if (!payload && lang !== 'tr' && hasGroq()) payload = await groqSpeech(trimmed);
 
-    const payload = {
-      audioBase64: audio.data,
-      mimeType: audio.mime_type || 'audio/wav'
-    };
+    if (!payload) {
+      return res.status(502).json({ error: geminiError || 'No TTS service returned audio' });
+    }
     setCached(cacheKey, payload);
     return res.status(200).json(payload);
   } catch (e) {

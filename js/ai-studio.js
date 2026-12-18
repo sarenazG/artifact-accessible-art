@@ -258,7 +258,7 @@ Provide 4 colors and 4 accurate spatial hotspots (x,y percentages 10..90). Be vi
   }
 
   // Returns the transcript ('' when nothing was said), or null when no transcription service is reachable.
-  async function transcribeAudio(base64Data, mimeType, lang = 'en') {
+  async function transcribeAudio(base64Data, mimeType, lang = 'en', hint = '') {
     const s = getSettings();
 
     if (window.location.protocol !== 'file:' && !s.geminiApiKey) {
@@ -266,7 +266,7 @@ Provide 4 colors and 4 accurate spatial hotspots (x,y percentages 10..90). Be vi
         const res = await fetch('/api/transcribe', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ audioBase64: base64Data, mimeType, lang })
+          body: JSON.stringify({ audioBase64: base64Data, mimeType, lang, hint })
         });
         if (res.ok) return String((await res.json()).text || '');
       } catch {}
@@ -274,9 +274,7 @@ Provide 4 colors and 4 accurate spatial hotspots (x,y percentages 10..90). Be vi
     }
 
     if (!s.geminiApiKey) return null;
-    const prompt = lang === 'tr'
-      ? 'Bu ses kaydındaki Türkçe konuşmayı aynen yazıya dök. Sadece söylenenleri döndür; açıklama veya tırnak ekleme. Konuşma yoksa boş döndür.'
-      : 'Transcribe the English speech in this clip exactly. Return only the spoken words, with no explanation or quotes. If there is no speech, return nothing.';
+    const prompt = `Transcribe the speech in this clip exactly, word for word, in the language it is spoken (Turkish or English). Do not translate, summarize or correct it. Return only the spoken words, with no explanation or quotes. If there is no speech, return nothing.${hint ? ` Names that may be mentioned: ${hint}.` : ''}`;
     try {
       const res = await fetch('https://generativelanguage.googleapis.com/v1/interactions', {
         method: 'POST',

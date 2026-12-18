@@ -66,13 +66,9 @@
       <button type="button" class="a11y-btn" id="voiceCmdToggle" aria-pressed="false" title="Hands-free voice navigation">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg> <span data-i18n="voiceCmdBtn">Voice</span>
       </button>
-      <button type="button" class="a11y-btn" id="toggleShortcuts" aria-expanded="false" data-i18n="keysBtn">Keys ?</button>
+      <button type="button" class="a11y-btn" id="toggleShortcuts" aria-haspopup="dialog" aria-keyshortcuts="H" data-i18n="keysBtn">Shortcuts (H)</button>
     </div>
   </header>
-
-  <div class="shortcuts-banner" id="shortcutsBanner" hidden>
-    <div class="shortcuts-inner" id="shortcutsInner"></div>
-  </div>
 
   <div class="voice-cmd-bar" id="voiceCmdBar" hidden role="status" aria-live="polite">
     <span class="voice-dot" aria-hidden="true"></span>
@@ -581,15 +577,21 @@
       <p data-i18n="footerTagline">Art belongs to everyone. The experience should, too.</p>
       <span data-i18n="footerCredit">AN INDEPENDENT STUDENT RESEARCH PROJECT</span>
     </div>
-    <div class="footer-tools" role="region" aria-label="Museum and research tools">
-      <button type="button" class="footer-tool-btn" id="openUploadBtnFooter" data-i18n="uploadArtBtn">Upload Your Own Art</button>
-      <button type="button" class="footer-tool-btn" id="openAiSettingsBtn" data-i18n="aiSettingsBtn">Studio Voice &amp; AI</button>
-      <button type="button" class="footer-tool-btn" id="openQrSheetBtn" data-i18n="toolsQrSheet">Exhibition QR Sheet</button>
-      <button type="button" class="footer-tool-btn" id="openCuratorBtn" data-i18n="toolsCurator">Curator Studio</button>
-      <button type="button" class="footer-tool-btn" id="openResearchBtn" data-i18n="toolsResearch">Research &amp; Feedback</button>
-      <button type="button" class="footer-tool-btn" id="installPwaBtn" hidden data-i18n="toolsInstall">Install App (PWA)</button>
-      <span class="offline-badge" id="offlineBadge" hidden data-i18n="offlineReady">Offline ready</span>
-    </div>
+    <section class="footer-tools" aria-labelledby="toolsTitle">
+      <div class="tools-head">
+        <h2 id="toolsTitle" data-i18n="toolsTitle">Tools</h2>
+        <p data-i18n="toolsSub">Create, print and research with ARTIFACT.</p>
+        <span class="offline-badge" id="offlineBadge" hidden data-i18n="offlineReady">Offline ready</span>
+      </div>
+      <div class="tools-grid">
+        <button type="button" class="footer-tool-btn" id="openUploadBtnFooter"><span class="tool-name" data-i18n="uploadArtBtn">Upload Your Own Art</span><span class="tool-desc" data-i18n="toolsUploadDesc">Get an audio description of any artwork image.</span></button>
+        <button type="button" class="footer-tool-btn" id="openAiSettingsBtn"><span class="tool-name" data-i18n="aiSettingsBtn">Studio Voice &amp; AI</span><span class="tool-desc" data-i18n="toolsAiDesc">Choose the narrator voice and AI settings.</span></button>
+        <button type="button" class="footer-tool-btn" id="openQrSheetBtn"><span class="tool-name" data-i18n="toolsQrSheet">Exhibition QR Sheet</span><span class="tool-desc" data-i18n="toolsQrDesc">Print QR labels that open each artwork.</span></button>
+        <button type="button" class="footer-tool-btn" id="openCuratorBtn"><span class="tool-name" data-i18n="toolsCurator">Curator Studio</span><span class="tool-desc" data-i18n="toolsCuratorDesc">Add a new artwork entry or check an existing one.</span></button>
+        <button type="button" class="footer-tool-btn" id="openResearchBtn"><span class="tool-name" data-i18n="toolsResearch">Research &amp; Feedback</span><span class="tool-desc" data-i18n="toolsResearchDesc">See anonymous visit data and send feedback.</span></button>
+        <button type="button" class="footer-tool-btn" id="installPwaBtn" hidden><span class="tool-name" data-i18n="toolsInstall">Install App (PWA)</span><span class="tool-desc" data-i18n="toolsInstallDesc">Use ARTIFACT like an app, even offline.</span></button>
+      </div>
+    </section>
   </footer>
 
   <div class="modal-backdrop" id="a11yModal" hidden role="dialog" aria-modal="true" aria-labelledby="a11yModalTitle">
@@ -837,6 +839,28 @@
           <p class="audio-status" id="aiSettingsStatus" role="status" aria-live="polite"></p>
         </form>
       </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="shortcutsModal" hidden role="dialog" aria-modal="true" aria-labelledby="shortcutsModalTitle">
+    <div class="modal-panel shortcuts-panel">
+      <div class="modal-head">
+        <h3 id="shortcutsModalTitle" data-i18n="shortcutsTitle">Keyboard shortcuts</h3>
+        <button type="button" class="modal-close" data-close-modal="shortcutsModal" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <p class="reflection-sub" data-i18n="shortcutsSub">Each shortcut is read aloud in turn. Press Esc or the close button to close this window.</p>
+        <ol class="shortcut-list" id="shortcutList"></ol>
+        <button type="button" class="pill-btn" id="shortcutsReadBtn" data-i18n="shortcutsReadAgain">Read aloud again</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro-notice" id="introNotice" hidden role="alertdialog" aria-modal="true" aria-labelledby="introNoticeTitle" aria-describedby="introNoticeText" tabindex="-1">
+    <div class="intro-notice-panel">
+      <p class="intro-notice-eyebrow" id="introNoticeTitle" data-i18n="introWelcome">Welcome to ARTIFACT</p>
+      <p class="intro-notice-text" id="introNoticeText" data-i18n-html="introNoticeText">Press <kbd>H</kbd> to hear the keyboard shortcuts.</p>
+      <span class="intro-notice-wave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
     </div>
   </div>
 

@@ -118,6 +118,7 @@
 
     handleHashRoute();
     window.addEventListener('hashchange', handleHashRoute);
+    showIntroNotice();
   }
 
   function applyPrefs(p, save = true) {
@@ -201,7 +202,7 @@
     $('visitorThought').placeholder = I18n.t('thoughtPlaceholder');
     $('collectionEyebrow').textContent = I18n.t('collectionEyebrow', { n: String(artworks.length).padStart(2, '0') });
 
-    renderShortcutsBanner();
+    renderShortcutsList();
     renderMoodChips();
     populateVoices();
     populateFilterOptions();
@@ -217,24 +218,173 @@
     updateAmbientBtnLabel();
   }
 
-  function renderShortcutsBanner() {
-    const inner = $('shortcutsInner');
-    if (!inner) return;
-    inner.innerHTML = '';
-    const title = document.createElement('span');
-    const strong = document.createElement('strong');
-    strong.textContent = I18n.getLang() === 'tr' ? 'Klavye Kısayolları:' : 'Keyboard Shortcuts:';
-    title.appendChild(strong);
-    inner.appendChild(title);
-
+  function renderShortcutsList() {
+    const list = $('shortcutList');
+    if (!list) return;
+    stopShortcutReading();
+    list.innerHTML = '';
     (I18n.t('shortcuts') || []).forEach(([key, desc]) => {
-      const span = document.createElement('span');
+      const li = document.createElement('li');
       const kbd = document.createElement('kbd');
       kbd.textContent = key;
-      span.appendChild(kbd);
-      span.appendChild(document.createTextNode(' ' + desc));
-      inner.appendChild(span);
+      const span = document.createElement('span');
+      span.textContent = desc;
+      li.append(kbd, span);
+      list.appendChild(li);
     });
+  }
+
+  // Resolves once the browser has loaded its voice list (or after 1.5 s if it never reports one).
+  function voicesReady() {
+    const synth = window.speechSynthesis;
+    if (!synth || synth.getVoices().length) return Promise.resolve();
+    return new Promise((resolve) => {
+      const done = () => { synth.removeEventListener('voiceschanged', done); resolve(); };
+      synth.addEventListener('voiceschanged', done);
+      setTimeout(done, 1500);
+    });
+  }
+
+  // Reads lines one after another in the page language, with a device voice for that language when there is
+  // one, else the studio voice. onLine(i) fires as line i starts. done resolves to 'ended', 'cancelled' or
+  // 'blocked' (the browser refuses audio until the visitor has clicked or pressed a key on the page).
+  function speakLines(lines, onLine = () => {}) {
+    const lang = I18n.getLang();
+    let cancelled = false;
+    let current = null;
+
+    const sayOne = (text) => new Promise((resolve) => {
+      const voices = Audio.getVoicesForLang(lang);
+      if (window.speechSynthesis && voices.length) {
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = lang === 'tr' ? 'tr-TR' : 'en-US';
+        u.voice = voices.find(v => v.name === prefs.voiceName) || voices[0];
+        u.rate = prefs.rate || 1;
+        u.volume = prefs.voiceVolume !== undefined ? prefs.voiceVolume : 1;
+        // Chrome sometimes never fires onend: move on after a generous estimate.
+        const guard = setTimeout(() => resolve('ended'), 4000 + text.length * 120);
+        u.onend = () => { clearTimeout(guard); resolve('ended'); };
+        u.onerror = (ev) => {
+          clearTimeout(guard);
+          // 'interrupted'/'canceled': other narration took the voice over, so stop this queue.
+          resolve(ev.error === 'not-allowed' ? 'blocked' : ['interrupted', 'canceled'].includes(ev.error) ? 'cancelled' : 'ended');
+        };
+        current = () => { clearTimeout(guard); window.speechSynthesis.cancel(); resolve('cancelled'); };
+        window.speechSynthesis.cancel();
+        window.speechSynthesis.speak(u);
+        return;
+      }
+      current = () => resolve('cancelled');
+      AI.synthesizeStudioSpeech(text, lang, true).then((url) => {
+        if (cancelled) return;
+        // No voice at all: leave the text on screen for reading time instead.
+        if (!url) { setTimeout(() => resolve('ended'), 1500 + text.length * 60); return; }
+        const el = new window.Audio(url);
+        el.volume = prefs.voiceVolume !== undefined ? prefs.voiceVolume : 1;
+        el.onended = () => resolve('ended');
+        el.onerror = () => resolve('ended');
+        current = () => { el.pause(); resolve('cancelled'); };
+        el.play().catch((e) => resolve(e && e.name === 'NotAllowedError' ? 'blocked' : 'ended'));
+      }, () => resolve('ended'));
+    });
+
+    const done = (async () => {
+      await voicesReady();
+      for (let i = 0; i < lines.length; i++) {
+        if (cancelled) return 'cancelled';
+        onLine(i);
+        const result = await sayOne(lines[i]);
+        if (result !== 'ended') return result;
+      }
+      return 'ended';
+    })();
+
+    return { done, cancel: () => { cancelled = true; if (current) current(); } };
+  }
+
+  let shortcutReading = null;
+
+  function stopShortcutReading() {
+    if (shortcutReading) { shortcutReading.cancel(); shortcutReading = null; }
+    document.querySelectorAll('#shortcutList .reading').forEach(li => li.classList.remove('reading'));
+  }
+
+  // Reads the title, then each shortcut, highlighting the one being read.
+  function readShortcuts() {
+    stopShortcutReading();
+    Audio.stop(true);
+    const isTr = I18n.getLang() === 'tr';
+    const items = I18n.t('shortcuts') || [];
+    const lis = [...$('shortcutList').children];
+    const lines = [I18n.t('shortcutsTitle') + '.'].concat(items.map(([key, desc, spoken]) =>
+      `${spoken || key}: ${desc.replace(/ \/ /g, isTr ? ' veya ' : ' or ')}.`));
+    const run = speakLines(lines, (i) => {
+      lis.forEach((li, j) => {
+        const on = j === i - 1;
+        li.classList.toggle('reading', on);
+        if (on) li.scrollIntoView({ block: 'nearest' });
+      });
+    });
+    shortcutReading = run;
+    run.done.then(() => {
+      if (shortcutReading !== run) return;
+      shortcutReading = null;
+      lis.forEach(li => li.classList.remove('reading'));
+    });
+  }
+
+  function openShortcutsModal() {
+    closeAllModals();
+    openModal('shortcutsModal');
+    readShortcuts();
+  }
+
+  // Entry notice: tells visitors, aloud, to press H for the shortcuts, and closes itself when the voice ends.
+  // It has no close control and ignores Esc and clicks; only H ends it early, by opening the shortcuts.
+  function showIntroNotice() {
+    const el = $('introNotice');
+    if (!el) return;
+    const previousFocus = document.activeElement;
+    el.hidden = false;
+    el.focus();
+    let speech = null;
+    let waitingForGesture = false;
+
+    const finish = (openShortcuts) => {
+      if (el.hidden) return;
+      el.hidden = true;
+      document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointerdown', onGesture, true);
+      if (speech) speech.cancel();
+      if (openShortcuts) openShortcutsModal();
+      else if (previousFocus && previousFocus.focus) previousFocus.focus();
+    };
+    const start = () => {
+      const run = speechFor();
+      speech = run;
+      run.done.then((result) => {
+        if (speech !== run) return;
+        // Browsers only allow sound after the visitor's first click or key press: speak on that gesture.
+        if (result === 'blocked') waitingForGesture = true;
+        else if (result === 'ended') finish(false);
+      });
+    };
+    const speechFor = () => speakLines([`${$('introNoticeTitle').textContent}. ${$('introNoticeText').textContent}`]);
+    function onGesture() {
+      if (!waitingForGesture) return;
+      waitingForGesture = false;
+      start();
+    }
+    function onKey(e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      if (e.key.toLowerCase() === 'h' && !e.repeat) { finish(true); return; }
+      onGesture();
+    }
+
+    document.addEventListener('keydown', onKey, true);
+    document.addEventListener('pointerdown', onGesture, true);
+    start();
   }
 
   function populateVoices() {
@@ -1567,10 +1717,13 @@
   async function submitDocentQuestion(qText) {
     if (!currentArtwork || !qText.trim()) return;
     Store.track('docent');
-    const answer = await Docent.ask(currentArtwork, qText.trim(), I18n.getLang());
+    // A live answer can take a few seconds: show the question and a waiting line right away.
     $('docentQuestionEcho').textContent = qText.trim();
-    $('docentAnswerText').textContent = answer;
+    $('docentAnswerText').textContent = I18n.t('docentThinking');
     $('docentAnswerBox').hidden = false;
+    const answer = await Docent.ask(currentArtwork, qText.trim(), I18n.getLang());
+    if ($('docentQuestionEcho').textContent !== qText.trim()) return; // a newer question took over
+    $('docentAnswerText').textContent = answer;
     speakWithPlayer(answer, I18n.t('docentEyebrow'));
   }
 
@@ -1756,7 +1909,14 @@
 
   // Returns the transcript ('' if nothing was said) or null when no transcription service is reachable.
   async function transcribeClip(blob) {
-    return AI.transcribeAudio(await blobToWavBase64(blob), 'audio/wav', I18n.getLang());
+    return AI.transcribeAudio(await blobToWavBase64(blob), 'audio/wav', I18n.getLang(), speechHint());
+  }
+
+  // Names visitors are likely to say, so the transcriber spells them right instead of guessing.
+  function speechHint() {
+    if (!currentArtwork) return 'ARTIFACT, museum, artwork, painting, müze, eser, tablo';
+    const art = I18n.getArt(currentArtwork);
+    return [...new Set([currentArtwork.title, art.title, currentArtwork.artist, art.movement])].filter(Boolean).join(', ');
   }
 
   // Simple level-based voice detection: records each utterance on the mic stream and hands it to onClip.
@@ -1811,6 +1971,62 @@
     };
   }
 
+  // One-shot capture for a mic button. Records from the click, so the first word is never cut off,
+  // and ends after silenceMs of quiet once speech began, or at maxMs. onClip gets null when nobody spoke.
+  // Returns stop(), which drops the clip and releases the microphone.
+  function recordUntilSilence(stream, { onClip, silenceMs = 1000, maxMs = 8000, noSpeechMs = 8000 }) {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    ctx.createMediaStreamSource(stream).connect(analyser);
+    const buf = new Float32Array(analyser.fftSize);
+    const recorder = new MediaRecorder(stream);
+    const chunks = [];
+    const t0 = Date.now();
+    let noise = 0.01;
+    let spokeAt = 0;
+    let lastLoud = 0;
+    let dropped = false;
+    let timer = null;
+
+    const release = () => {
+      clearInterval(timer);
+      stream.getTracks().forEach(t => t.stop());
+      ctx.close();
+    };
+    recorder.ondataavailable = (ev) => { if (ev.data.size) chunks.push(ev.data); };
+    recorder.onstop = () => {
+      release();
+      if (dropped) return;
+      // Under 300 ms of sound is a click or bump, not speech.
+      const spoke = spokeAt && lastLoud - spokeAt >= 300 && chunks.length;
+      onClip(spoke ? new Blob(chunks, { type: recorder.mimeType }) : null);
+    };
+    recorder.start();
+
+    timer = setInterval(() => {
+      analyser.getFloatTimeDomainData(buf);
+      let sum = 0;
+      for (let i = 0; i < buf.length; i++) sum += buf[i] * buf[i];
+      const rms = Math.sqrt(sum / buf.length);
+      const loud = rms > Math.max(0.015, noise * 3);
+      const now = Date.now();
+      if (loud) {
+        lastLoud = now;
+        if (!spokeAt) spokeAt = now;
+      } else if (!spokeAt) {
+        noise = noise * 0.95 + rms * 0.05;
+      }
+      const done = spokeAt ? (now - lastLoud > silenceMs || now - t0 > maxMs) : now - t0 > noSpeechMs;
+      if (done && recorder.state === 'recording') recorder.stop();
+    }, 50);
+
+    return () => {
+      dropped = true;
+      if (recorder.state === 'recording') recorder.stop(); else release();
+    };
+  }
+
   function attachOneShotMic(buttonEl, onTranscript, idleLabelFn, { silenceMs = 1000, maxMs = 8000, onMessage = null } = {}) {
     if (!buttonEl) return;
     const say = (msg) => { announce(msg); if (onMessage) onMessage(msg); };
@@ -1823,6 +2039,7 @@
     let active = false;
     let stopCloud = null;
     let run = 0;
+    let cloudFailed = false;
 
     const resetBtn = () => {
       active = false;
@@ -1852,29 +2069,31 @@
       }
       if (myRun !== run || !active) { stream.getTracks().forEach(t => t.stop()); return; }
 
-      // Give up if nobody starts speaking within 8 s.
-      const noSpeech = setTimeout(() => {
-        if (myRun !== run || !stopCloud) return;
-        stopCloud(); stopCloud = null;
-        say(I18n.t('noSpeechHeard'));
-        resetBtn();
-      }, 8000);
-
-      stopCloud = detectUtterances(stream, {
+      stopCloud = recordUntilSilence(stream, {
         silenceMs,
         maxMs,
-        onStart: () => clearTimeout(noSpeech),
         onClip: async (blob) => {
-          if (stopCloud) { stopCloud(); stopCloud = null; }
+          stopCloud = null;
+          if (myRun !== run || !active) return;
+          if (!blob) {
+            say(I18n.t('noSpeechHeard'));
+            resetBtn();
+            return;
+          }
+          if (idleLabelFn) buttonEl.textContent = I18n.t('transcribingMic');
           try {
             const text = await transcribeClip(blob);
             if (myRun !== run || !active) return;
-            if (text === null) say(I18n.t('voiceCmdFailed'));
-            else if (text) onTranscript(text);
+            if (text === null) {
+              // No transcription service answered: the next click uses the browser's own recognizer.
+              cloudFailed = true;
+              say(I18n.t(SpeechRec ? 'dictationRetry' : 'voiceCmdFailed'));
+            } else if (text) onTranscript(text);
             else say(I18n.t('noSpeechHeard'));
           } catch (e) {
             console.warn('Cloud dictation failed:', e);
-            say(I18n.t('voiceCmdFailed'));
+            cloudFailed = true;
+            say(I18n.t(SpeechRec ? 'dictationRetry' : 'voiceCmdFailed'));
           }
           if (myRun === run) resetBtn();
         }
@@ -1890,7 +2109,10 @@
         return;
       }
       if (onMessage) onMessage('');
-      if (useCloudVoice) {
+      // On a server, Whisper transcribes more accurately than the browser recognizer and hears
+      // Turkish or English whatever the page language, so it goes first.
+      const cloudFirst = window.location.protocol !== 'file:' && canCloudVoice() && !cloudFailed;
+      if (useCloudVoice || cloudFirst) {
         if (canCloudVoice()) startCloud(); else say(I18n.t('voiceCmdFailed'));
         return;
       }
@@ -2068,10 +2290,12 @@
     const el = $(id);
     if (!el) return;
     el.hidden = true;
+    if (id === 'shortcutsModal') stopShortcutReading();
   }
 
   function closeAllModals() {
     document.querySelectorAll('.modal-backdrop').forEach(m => { m.hidden = true; });
+    stopShortcutReading();
   }
 
   function openZoomModal() {
@@ -2272,12 +2496,8 @@
       applyLanguage(def.lang, false);
     });
 
-    $('toggleShortcuts').addEventListener('click', (e) => {
-      const banner = $('shortcutsBanner');
-      const willOpen = banner.hidden;
-      banner.hidden = !willOpen;
-      e.currentTarget.setAttribute('aria-expanded', String(willOpen));
-    });
+    $('toggleShortcuts').addEventListener('click', openShortcutsModal);
+    $('shortcutsReadBtn').addEventListener('click', readShortcuts);
 
     if (!SpeechRec && !canCloudVoice()) $('voiceCmdToggle').hidden = true;
     $('voiceCmdToggle').addEventListener('click', toggleVoiceCommands);
@@ -2619,7 +2839,14 @@
     attachOneShotMic($('docentMicBtn'), (spoken) => {
       $('docentInput').value = spoken;
       submitDocentQuestion(spoken);
-    }, () => null);
+    }, () => null, {
+      onMessage: (msg) => {
+        if (!msg) return;
+        $('docentQuestionEcho').textContent = '';
+        $('docentAnswerText').textContent = msg;
+        $('docentAnswerBox').hidden = false;
+      }
+    });
 
     $('reflectionForm').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -2747,7 +2974,7 @@
     });
     document.querySelectorAll('.modal-backdrop').forEach(backdrop => {
       backdrop.addEventListener('click', (e) => {
-        if (e.target === backdrop) backdrop.hidden = true;
+        if (e.target === backdrop) closeModal(backdrop.id);
       });
     });
 
@@ -2759,6 +2986,11 @@
       }
 
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+
+      if (e.key.toLowerCase() === 'h' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.repeat) {
+        openShortcutsModal();
+        return;
+      }
 
       if (detail.hidden) {
         if (e.key === 'ArrowRight') showSlide(slideIndex + 1);
@@ -2785,7 +3017,7 @@
         playLayer('traditional');
       } else if (k === 'a') {
         playAllFourLayers();
-      } else if (k === 'h') {
+      } else if (k === 'r') {
         $('toggleHotspotsBtn').click();
       } else if (k === 'v') {
         toggleAudioFirstVeil();

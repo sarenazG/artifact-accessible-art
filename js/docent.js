@@ -3,6 +3,7 @@
   function normalize(str) {
     return String(str || '')
       .toLowerCase()
+      .replace(/ı/g, 'i')
       .normalize('NFD')
       .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9ğüşıöç\s]/gi, ' ')
@@ -34,7 +35,7 @@
     const q = normalize(question);
     const isTr = lang === 'tr';
 
-    if (/(size|big|large|small|dimension|cm|meter|boyut|buyuk|kucuk|olcu|santim)/.test(q)) {
+    if (/\b(size|big|large|small|dimension|cm|meter|boyut|buyuk|kucuk|olcu|santim)/.test(q)) {
       const dim = art.dimensions || (isTr ? 'kayıtlı değil' : 'not listed');
       const med = art.medium || '';
       return {
@@ -45,7 +46,7 @@
       };
     }
 
-    if (/(where|museum|location|city|see it|nerede|muze|sehir|sergilen|hangi muze)/.test(q)) {
+    if (/\b(where|museum|location|city|see it|nerede|muze|sehir|sergilen|hangi muze)/.test(q)) {
       return {
         confident: true,
         answer: isTr
@@ -54,7 +55,7 @@
       };
     }
 
-    if (/(when|year|date|century|old|ne zaman|yil|tarih|yuzyil|kac yilinda)/.test(q)) {
+    if (/\b(when|year|date|century|old|ne zaman|yil|tarih|yuzyil|kac yilinda)/.test(q)) {
       return {
         confident: true,
         answer: isTr
@@ -63,7 +64,7 @@
       };
     }
 
-    if (/(color|colour|palette|blue|yellow|gold|red|black|renk|palet|mavi|sari|altin|kirmizi|siyah)/.test(q)) {
+    if (/\b(color|colour|palette|blue|yellow|gold|red|black|renk|palet|mavi|sari|altin|kirmizi|siyah)/.test(q)) {
       const cols = (art.colors || [])
         .map(c => isTr ? `${c.nameTr} (${c.senseTr.toLowerCase()})` : `${c.name} (${c.sense.toLowerCase()})`)
         .join('; ');
@@ -75,15 +76,15 @@
       };
     }
 
-    if (/(how|paint|brush|material|technique|made|medium|nasil|boya|firca|malzeme|teknik|yapild)/.test(q)) {
+    if (/\b(how|paint|brush|material|technique|made|medium|nasil|boya|firca|malzeme|teknik|yapild)/.test(q)) {
       return { confident: true, answer: art.transcripts.technique };
     }
 
-    if (/(why|story|history|life|context|who|artist|neden|hikaye|tarih|hayat|kim|baglam|yas)/.test(q)) {
+    if (/\b(why|story|history|life|context|who|artist|neden|hikaye|tarih|hayat|kim|baglam|yas)/.test(q)) {
       return { confident: true, answer: art.transcripts.context };
     }
 
-    if (/(mean|symbol|feel|mood|interpret|message|anlam|sembol|his|yorum|mesaj|duygu)/.test(q)) {
+    if (/\b(mean|symbol|feel|mood|interpret|message|anlam|sembol|his|yorum|mesaj|duygu)/.test(q)) {
       return { confident: true, answer: art.transcripts.interpretation };
     }
 
