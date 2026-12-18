@@ -1,4 +1,4 @@
-const CACHE_NAME = 'artifact-pwa-v7';
+const CACHE_NAME = 'artifact-pwa-v8';
 const CORE_ASSETS = [
   './',
   './index.html',

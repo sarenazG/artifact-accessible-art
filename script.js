@@ -261,9 +261,15 @@
         u.voice = voices.find(v => v.name === prefs.voiceName) || voices[0];
         u.rate = prefs.rate || 1;
         u.volume = prefs.voiceVolume !== undefined ? prefs.voiceVolume : 1;
+        // Chrome, before the visitor's first click or key press, skips the utterance and fires onend without
+        // onstart (no 'not-allowed' error): that silent end means blocked, not finished.
+        let started = false;
+        const endResult = () => (started || !navigator.userActivation || navigator.userActivation.hasBeenActive
+          ? 'ended' : 'blocked');
+        u.onstart = () => { started = true; };
         // Chrome sometimes never fires onend: move on after a generous estimate.
-        const guard = setTimeout(() => resolve('ended'), 4000 + text.length * 120);
-        u.onend = () => { clearTimeout(guard); resolve('ended'); };
+        const guard = setTimeout(() => resolve(endResult()), 4000 + text.length * 120);
+        u.onend = () => { clearTimeout(guard); resolve(endResult()); };
         u.onerror = (ev) => {
           clearTimeout(guard);
           // 'interrupted'/'canceled': other narration took the voice over, so stop this queue.
@@ -369,7 +375,25 @@
         else if (result === 'ended') finish(false);
       });
     };
-    const speechFor = () => speakLines([`${$('introNoticeTitle').textContent}. ${$('introNoticeText').textContent}`]);
+    // A recording made once by scripts/make-intro-audio.cjs: no speech API call on each visit.
+    const speechFor = () => {
+      const audio = new window.Audio(`assets/audio/intro-${I18n.getLang() === 'tr' ? 'tr' : 'en'}.mp3`);
+      audio.volume = prefs.voiceVolume !== undefined ? prefs.voiceVolume : 1;
+      let fallback = null;
+      let settle;
+      const done = new Promise((resolve) => { settle = resolve; });
+      audio.onended = () => settle('ended');
+      // Recording missing or unplayable: read the notice with a voice instead.
+      audio.onerror = () => {
+        fallback = speakLines([`${$('introNoticeTitle').textContent}. ${$('introNoticeText').textContent}`]);
+        fallback.done.then(settle);
+      };
+      audio.play().catch((e) => { if (e && e.name === 'NotAllowedError') settle('blocked'); });
+      return {
+        done,
+        cancel: () => { audio.onerror = null; audio.pause(); if (fallback) fallback.cancel(); settle('cancelled'); }
+      };
+    };
     function onGesture() {
       if (!waitingForGesture) return;
       waitingForGesture = false;
