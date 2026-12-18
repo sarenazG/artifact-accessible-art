@@ -23,6 +23,9 @@
   const introAudioSrc = (lang) => `assets/audio/intro-${lang === 'tr' ? 'tr' : 'en'}.mp3`;
   const introAudio = new window.Audio(introAudioSrc(prefs.lang));
   introAudio.preload = 'auto';
+  // Text of each recorded shortcut line, by language, from scripts/make-intro-audio.cjs.
+  let shortcutRecordings = {};
+  fetch('assets/audio/shortcuts.json').then(r => r.json()).then((m) => { shortcutRecordings = m; }).catch(() => {});
 
   let activeTour = null;
   let activeTourStep = 0;
@@ -313,6 +316,42 @@
     return { done, cancel: () => { cancelled = true; if (current) current(); } };
   }
 
+  // Plays clips ({ audio, text }) one after another, with the same onLine/done/cancel contract as speakLines.
+  // A clip with no audio, or whose file fails, is spoken by speakLines instead.
+  function playRecorded(clips, onLine = () => {}) {
+    let cancelled = false;
+    let stop = null;
+
+    const playOne = ({ audio, text }) => new Promise((resolve) => {
+      const viaVoice = () => { const run = speakLines([text]); stop = run.cancel; run.done.then(resolve); };
+      if (!audio) { viaVoice(); return; }
+      let fellBack = false;
+      const fallback = () => { if (!fellBack) { fellBack = true; viaVoice(); } };
+      audio.volume = prefs.voiceVolume !== undefined ? prefs.voiceVolume : 1;
+      audio.currentTime = 0;
+      audio.onended = () => resolve('ended');
+      audio.onerror = fallback;
+      stop = () => { audio.onerror = null; audio.pause(); resolve('cancelled'); };
+      // A preload that already failed fired its error event before onerror was set: play() rejects then.
+      audio.play().catch((e) => {
+        if (e && e.name === 'NotAllowedError') resolve('blocked');
+        else if (e && e.name !== 'AbortError') fallback();
+      });
+    });
+
+    const done = (async () => {
+      for (let i = 0; i < clips.length; i++) {
+        if (cancelled) return 'cancelled';
+        onLine(i);
+        const result = await playOne(clips[i]);
+        if (result !== 'ended') return result;
+      }
+      return 'ended';
+    })();
+
+    return { done, cancel: () => { cancelled = true; if (stop) stop(); } };
+  }
+
   let shortcutReading = null;
 
   function stopShortcutReading() {
@@ -327,9 +366,17 @@
     const isTr = I18n.getLang() === 'tr';
     const items = I18n.t('shortcuts') || [];
     const lis = [...$('shortcutList').children];
+    // scripts/make-intro-audio.cjs builds the same lines to record them: keep the two in step.
     const lines = [I18n.t('shortcutsTitle') + '.'].concat(items.map(([key, desc, spoken]) =>
       `${spoken || key}: ${desc.replace(/ \/ /g, isTr ? ' veya ' : ' or ')}.`));
-    const run = speakLines(lines, (i) => {
+    // A line uses its recording only while the recorded text still matches it.
+    const lang = isTr ? 'tr' : 'en';
+    const recorded = shortcutRecordings[lang] || [];
+    const clips = lines.map((text, i) => ({
+      text,
+      audio: recorded[i] === text ? Object.assign(new window.Audio(`assets/audio/shortcuts-${lang}-${i}.mp3`), { preload: 'auto' }) : null
+    }));
+    const run = playRecorded(clips, (i) => {
       lis.forEach((li, j) => {
         const on = j === i - 1;
         li.classList.toggle('reading', on);
@@ -383,28 +430,10 @@
     // A recording made once by scripts/make-intro-audio.cjs: no speech API call on each visit.
     const speechFor = () => {
       const src = introAudioSrc(I18n.getLang());
-      const audio = introAudio.src.endsWith(src) ? introAudio : new window.Audio(src);
-      audio.volume = prefs.voiceVolume !== undefined ? prefs.voiceVolume : 1;
-      let fallback = null;
-      let settle;
-      const done = new Promise((resolve) => { settle = resolve; });
-      // Recording missing or unplayable: read the notice with a voice instead.
-      const useVoice = () => {
-        if (fallback) return;
-        fallback = speakLines([`${$('introNoticeTitle').textContent}. ${$('introNoticeText').textContent}`]);
-        fallback.done.then(settle);
-      };
-      audio.onended = () => settle('ended');
-      audio.onerror = useVoice;
-      // A preload that already failed fired its error event before onerror was set: play() rejects then.
-      audio.play().catch((e) => {
-        if (e && e.name === 'NotAllowedError') settle('blocked');
-        else if (e && e.name !== 'AbortError') useVoice();
-      });
-      return {
-        done,
-        cancel: () => { audio.onerror = null; audio.pause(); if (fallback) fallback.cancel(); settle('cancelled'); }
-      };
+      return playRecorded([{
+        audio: introAudio.src.endsWith(src) ? introAudio : new window.Audio(src),
+        text: `${$('introNoticeTitle').textContent}. ${$('introNoticeText').textContent}`
+      }]);
     };
     function onGesture() {
       if (!waitingForGesture) return;
