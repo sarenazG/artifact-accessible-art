@@ -53,8 +53,10 @@ async function groqTry(path, models, makeInit, accept = async () => true) {
       console.warn(`Groq ${model} ${resp.status}: ${body.slice(0, 200)}`);
       lastError = `${model} ${resp.status}: ${body.slice(0, 300)}`;
       if (resp.status === 413) return null; // input too large for any model
-      if (resp.status === 400 || resp.status === 404) break; // model unavailable or rejects this request
-      // 401/403 (bad key), 429 (quota) or 5xx: next key
+      // Terms acceptance and model access are per Groq account: another key may still have the model.
+      const perAccount = resp.status === 404 || /model_terms_required|model_permission|model_not_found/.test(body);
+      if (resp.status === 400 && !perAccount) break; // this model rejects the request itself: next model
+      // 401/403 (bad key), 429 (quota), 5xx or a model this account cannot use: next key
     }
   }
   return null;
